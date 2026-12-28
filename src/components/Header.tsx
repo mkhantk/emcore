@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import { Menu, Moon, Sun, X } from "lucide-react";
+import { SITE_PROFILE } from "@/data/portfolio";
+
+const NAV_LINKS = [
+  { label: "Projects", href: "#work" },
+  { label: "QA Craft", href: "#qa-craft" },
+  { label: "About", href: "#approach" },
+  { label: "Contact", href: "#contact" },
+];
+
+interface HeaderProps {
+  isDark: boolean;
+  onToggleTheme: () => void;
+}
+
+export function Header({ isDark, onToggleTheme }: HeaderProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-30 bg-[var(--bg-header)] backdrop-blur-md hairline-b transition-colors duration-500">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 sm:px-10">
+        <a
+          href="#top"
+          className="group flex flex-col leading-none focus:outline-none"
+        >
+          <span className="text-lg font-semibold tracking-tight text-[var(--ink-primary)]">
+            {SITE_PROFILE.brand}
+          </span>
+          <span className="font-mono text-[10px] tracking-wide text-[var(--ink-secondary)]">
+            {SITE_PROFILE.domain}
+          </span>
+        </a>
+
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-7 md:flex"
+        >
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="text-sm text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
+            >
+              {link.label}
+            </a>
+          ))}
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to night water mode"}
+            title={isDark ? "Switch to light mode" : "Switch to night water mode"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full hairline-all bg-[var(--bg-surface)]/70 text-[var(--ink-primary)] transition-all hover:border-[var(--accent-emerald)] hover:text-[var(--accent-emerald)]"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
+          <a
+            href="#contact"
+            className="rounded-full bg-[var(--ink-primary)] px-4 py-2 text-xs font-medium tracking-wide text-[var(--bg-paper)] transition-colors hover:bg-[var(--accent-emerald)] hover:text-[#070c10]"
+          >
+            Let&apos;s Talk
+          </a>
+        </nav>
+
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to night water mode"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full hairline-all text-[var(--ink-primary)]"
+          >
+            {isDark ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full hairline-all text-[var(--ink-primary)]"
+          >
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <div className="bg-[var(--bg-paper)] px-6 pb-6 pt-2 hairline-b md:hidden">
+          <nav aria-label="Mobile" className="flex flex-col gap-4">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="text-base font-medium text-[var(--ink-primary)]"
+              >
+                {link.label}
+              </a>
+            ))}
+            <a
+              href="#contact"
+              onClick={() => setMenuOpen(false)}
+              className="mt-2 inline-flex w-fit rounded-full bg-[var(--ink-primary)] px-5 py-2.5 text-xs font-medium text-[var(--bg-paper)]"
+            >
+              Let&apos;s Talk
+            </a>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}

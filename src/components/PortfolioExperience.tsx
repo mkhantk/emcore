@@ -1,0 +1,431 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowDown, ArrowRight, Check, Copy } from "lucide-react";
+import { CAPABILITY_GROUPS, EXPERIENCE, SITE_PROFILE } from "@/data/portfolio";
+import { Header } from "./Header";
+import { Preloader } from "./Preloader";
+import { QaCraftBand } from "./QaCraftBand";
+import { SelectedWork } from "./SelectedWork";
+import { SmoothScrollProvider } from "./SmoothScrollProvider";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const CubeStrandCanvas = dynamic(
+  () => import("./CubeStrandCanvas").then((mod) => mod.CubeStrandCanvas),
+  { ssr: false },
+);
+
+const SERIF_ACCENT_WORDS = new Set([
+  "clear",
+  "communication,",
+  "curiosity,",
+  "reliable",
+]);
+
+export function PortfolioExperience() {
+  const scrollProgressRef = useRef(0);
+  const scrollVelocityRef = useRef(0);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [isDark, setIsDark] = useState(false);
+
+  // Sync saved theme preference on mount (defaults to crisp light gallery mode)
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("emcore-theme");
+      if (saved === "dark") {
+        setIsDark(true);
+        document.documentElement.dataset.theme = "dark";
+      } else {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch {
+      document.documentElement.dataset.theme = "light";
+    }
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setIsDark((prev) => {
+      const next = !prev;
+      const themeValue = next ? "dark" : "light";
+      document.documentElement.dataset.theme = themeValue;
+      try {
+        window.localStorage.setItem("emcore-theme", themeValue);
+      } catch {
+        // Ignore storage errors in private browsing
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSceneReady = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
+  const handlePreloaderComplete = useCallback(() => {
+    setPreloaderDone(true);
+  }, []);
+
+  // Editorial GSAP scroll reveals once preloader lifts
+  useEffect(() => {
+    if (!preloaderDone || !pageRef.current) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".hero-reveal", {
+        y: 26,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.09,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      // Scroll-scrubbed living ink illumination across the 01 / Approach statement
+      const approachWords = gsap.utils.toArray<HTMLElement>(".approach-word");
+      if (approachWords.length > 0) {
+        gsap.fromTo(
+          approachWords,
+          { opacity: 0.28 },
+          {
+            opacity: 1,
+            stagger: 0.06,
+            ease: "none",
+            scrollTrigger: {
+              trigger: "#approach-statement",
+              start: "top 84%",
+              end: "bottom 52%",
+              scrub: 0.45,
+            },
+          },
+        );
+      }
+
+      gsap.utils.toArray<HTMLElement>(".reveal-up").forEach((el) => {
+        gsap.from(el, {
+          y: 28,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 86%",
+            once: true,
+          },
+        });
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, [preloaderDone]);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_PROFILE.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2000);
+    } catch {
+      window.location.href = `mailto:${SITE_PROFILE.email}`;
+    }
+  };
+
+  return (
+    <SmoothScrollProvider
+      scrollProgressRef={scrollProgressRef}
+      scrollVelocityRef={scrollVelocityRef}
+    >
+      <Preloader
+        sceneReady={sceneReady}
+        onComplete={handlePreloaderComplete}
+      />
+
+      {/* Architectural daylight catchlight & soft shade pocket in Light Mode */}
+      <div
+        aria-hidden="true"
+        className="day-architectural-shade pointer-events-none fixed inset-0 z-0"
+      />
+
+      {/* Ambient underwater radial depth active in Night-Water mode */}
+      <div
+        aria-hidden="true"
+        className="night-water-glow pointer-events-none fixed inset-0 z-0"
+      />
+
+      {/* Continuous Scroll-Responsive Sculptural Silver-Obsidian Koi 3D Scene */}
+      <CubeStrandCanvas
+        isDark={isDark}
+        scrollProgressRef={scrollProgressRef}
+        scrollVelocityRef={scrollVelocityRef}
+        onReady={handleSceneReady}
+      />
+
+      <div id="top" ref={pageRef} className="relative min-h-screen">
+        <Header isDark={isDark} onToggleTheme={handleToggleTheme} />
+
+        <main>
+          {/* HERO SECTION */}
+          <section className="relative z-20 mx-auto flex min-h-[calc(100vh-73px)] max-w-6xl flex-col justify-between px-6 pb-10 pt-10 sm:px-10 sm:pt-16">
+            <div className="grid flex-1 grid-cols-1 items-center gap-8 sm:grid-cols-12">
+              {/* Mobile-only top pocket so the 3D 3x3x3 cube sits cleanly above the headline */}
+              <div className="h-56 sm:hidden" aria-hidden="true" />
+
+              <div className="sm:col-span-7">
+                <p className="hero-reveal inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-[var(--ink-secondary)] uppercase backdrop-blur-md hairline-all">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" />
+                  <span>{SITE_PROFILE.roleLabel}</span>
+                </p>
+
+                <h1
+                  aria-label={`${SITE_PROFILE.name}.`}
+                  className="font-display hero-reveal mt-5 whitespace-nowrap text-[clamp(2.1rem,8.5vw,4.6rem)] font-extrabold leading-none tracking-[-0.042em] text-[var(--ink-primary)] sm:text-[clamp(2.65rem,4.85vw,4.6rem)]"
+                >
+                  {Array.from(SITE_PROFILE.name).map((ch, idx) => (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      className="inline-block transition-transform duration-300 ease-out hover:-translate-y-1.5 hover:text-[var(--accent-emerald)]"
+                    >
+                      {ch === " " ? "\u00A0" : ch}
+                    </span>
+                  ))}
+                  <span
+                    aria-hidden="true"
+                    className="inline-block text-[var(--accent-emerald)]"
+                  >
+                    .
+                  </span>
+                </h1>
+
+                <div className="hero-reveal mt-9 flex flex-wrap items-center gap-3">
+                  <a
+                    href="#work"
+                    className="inline-flex items-center gap-2 rounded-full bg-[var(--ink-primary)] px-5 py-2.5 text-xs font-medium tracking-wide text-[var(--bg-paper)] shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[var(--accent-emerald)] hover:text-[#070c10]"
+                  >
+                    View Projects
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                  <a
+                    href="#qa-craft"
+                    className="elevated-card inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-medium tracking-wide text-[var(--ink-primary)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent-emerald)]"
+                  >
+                    QA Craft &amp; Pipeline
+                  </a>
+                </div>
+              </div>
+
+              {/* Right column breathing room for the 3D 3x3x3 EM Core cube on tablet & desktop */}
+              <div className="hidden sm:col-span-5 sm:block" aria-hidden="true" />
+            </div>
+
+            {/* Bottom Hero Bar */}
+            <div className="hero-reveal mt-12 flex flex-col justify-between gap-4 border-t border-[var(--border-light)] pt-5 sm:flex-row sm:items-center">
+              <a
+                href="#approach"
+                className="inline-flex items-center gap-2 font-mono text-[11px] tracking-widest text-[var(--ink-secondary)] uppercase transition-colors hover:text-[var(--ink-primary)]"
+              >
+                <span>Scroll</span>
+                <ArrowDown className="h-3.5 w-3.5" />
+              </a>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[var(--ink-secondary)]">
+                {SITE_PROFILE.heroStack.map((item, i) => (
+                  <span key={item} className="inline-flex items-center gap-2.5">
+                    {i > 0 && <span className="text-[var(--ink-faint)]">·</span>}
+                    <span>{item}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* 01 / APPROACH SECTION — Frosted blur backdrop + scroll-alive typography */}
+          <section
+            id="approach"
+            className="relative z-20 mx-auto max-w-6xl px-6 py-20 hairline-t sm:px-10 sm:py-28"
+          >
+            <div className="reveal-up grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-4 lg:pt-3">
+                <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] px-3.5 py-1.5 font-mono text-xs tracking-wider text-[var(--ink-secondary)] uppercase backdrop-blur-md hairline-all">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" />
+                  <span>01 / Approach</span>
+                </p>
+              </div>
+
+              <div className="frosted-editorial-panel rounded-2xl p-6 sm:p-10 lg:col-span-8">
+                <p
+                  id="approach-statement"
+                  className="font-display text-2xl font-semibold leading-[1.34] tracking-[-0.024em] text-[var(--ink-primary)] sm:text-3xl lg:text-[2.2rem]"
+                >
+                  {SITE_PROFILE.approachStatement.split(" ").map((word, idx) => {
+                    const isSerifAccent = SERIF_ACCENT_WORDS.has(
+                      word.toLowerCase(),
+                    );
+                    return (
+                      <span
+                        key={`${word}-${idx}`}
+                        className={`approach-word inline-block mr-[0.27em] ${
+                          isSerifAccent
+                            ? "font-editorial italic font-normal text-[1.12em] tracking-normal text-[var(--accent-emerald)]"
+                            : ""
+                        }`}
+                      >
+                        {word}
+                      </span>
+                    );
+                  })}
+                </p>
+
+                <p className="mt-6 max-w-2xl text-base leading-relaxed text-[var(--ink-secondary)]">
+                  {SITE_PROFILE.approachDetail}
+                </p>
+
+                {/* Categorized Stack Overview */}
+                <div className="mt-10 grid grid-cols-1 gap-6 border-t border-[var(--border-light)] pt-8 sm:grid-cols-3">
+                  {CAPABILITY_GROUPS.map((group) => (
+                    <div key={group.title}>
+                      <h3 className="font-mono text-[11px] font-medium tracking-wider text-[var(--ink-primary)] uppercase">
+                        {group.title}
+                      </h3>
+                      <ul className="mt-3 space-y-1.5 text-sm text-[var(--ink-secondary)]">
+                        {group.items.map((skill) => (
+                          <li key={skill}>{skill}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Experience & Background Timeline */}
+                <div className="mt-10 border-t border-[var(--border-light)] pt-8">
+                  <h3 className="font-mono text-[11px] font-medium tracking-wider text-[var(--ink-primary)] uppercase">
+                    Background &amp; Experience
+                  </h3>
+                  <div className="mt-5 divide-y divide-[var(--border-light)]">
+                    {EXPERIENCE.map((item) => (
+                      <div
+                        key={item.role}
+                        className="grid grid-cols-1 gap-2 py-5 first:pt-0 last:pb-0 sm:grid-cols-12 sm:gap-6"
+                      >
+                        <p className="font-mono text-xs text-[var(--ink-secondary)] sm:col-span-4">
+                          {item.period}
+                        </p>
+                        <div className="sm:col-span-8">
+                          <p className="font-display text-sm font-semibold text-[var(--ink-primary)]">
+                            {item.role}
+                          </p>
+                          <p className="font-mono text-[11px] text-[var(--accent-emerald)]">
+                            {item.context}
+                          </p>
+                          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                            {item.summary}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* SELECTED WORK SECTION */}
+          <div className="hairline-t">
+            <SelectedWork />
+          </div>
+
+          {/* 02 / QA CRAFT CONTRAST BAND */}
+          <QaCraftBand />
+
+          {/* CONTACT & FOOTER */}
+          <section
+            id="contact"
+            className="relative z-20 mx-auto max-w-6xl px-6 pb-12 pt-24 sm:px-10 sm:pt-32"
+          >
+            <div className="reveal-up">
+              <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-5xl">
+                Let&apos;s build something{" "}
+                <span className="font-editorial italic font-normal text-[1.08em] tracking-normal text-[var(--accent-emerald)]">
+                  reliable.
+                </span>
+              </h2>
+
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <a
+                  href={`mailto:${SITE_PROFILE.email}`}
+                  className="font-display group inline-flex items-center gap-3 border-b-2 border-[var(--ink-primary)] pb-1 text-2xl font-bold tracking-tight text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-emerald)] sm:text-4xl"
+                >
+                  <span>{SITE_PROFILE.email}</span>
+                  <ArrowRight className="h-6 w-6 text-[var(--accent-emerald)] transition-transform duration-300 group-hover:translate-x-1 sm:h-8 sm:w-8" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  aria-label="Copy email address"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-card)] px-3.5 py-1.5 font-mono text-xs text-[var(--ink-secondary)] hairline-all transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  {copiedEmail ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[var(--accent-emerald)]" />
+                      <span className="text-[var(--accent-emerald)]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <footer className="mt-20 flex flex-col justify-between gap-4 border-t border-[var(--border-light)] pt-6 text-xs text-[var(--ink-secondary)] sm:flex-row sm:items-center">
+              <div className="flex items-center gap-4 font-mono">
+                <a
+                  href={SITE_PROFILE.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  GitHub
+                </a>
+                <span className="text-[var(--ink-faint)]">·</span>
+                <a
+                  href={SITE_PROFILE.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  LinkedIn
+                </a>
+                <span className="text-[var(--ink-faint)]">·</span>
+                <a
+                  href="#top"
+                  className="transition-colors hover:text-[var(--ink-primary)]"
+                >
+                  Back to Top
+                </a>
+              </div>
+
+              <p className="font-mono">
+                © {new Date().getFullYear()} {SITE_PROFILE.name} —{" "}
+                {SITE_PROFILE.domain}
+              </p>
+            </footer>
+          </section>
+        </main>
+      </div>
+    </SmoothScrollProvider>
+  );
+}
