@@ -6,8 +6,8 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { smoothstep } from "./springMath";
 
-const SPINE_JOINTS = 10;
-const BODY_SEGMENTS = 8;
+const SPINE_JOINTS = 12;
+const BODY_SEGMENTS = 10;
 const MAX_CLICK_RIPPLES = 3;
 const RINGS_PER_RIPPLE = 3;
 const MAX_TRAIL_RIPPLES = 10;
@@ -78,7 +78,7 @@ export function KoiScene({
   const upperTailRef = useRef<THREE.Mesh>(null);
   const lowerTailRef = useRef<THREE.Mesh>(null);
 
-  // 3 tight internal core-line point lights placed directly along the Koi's central spine channel
+  // 3 tight internal spine point lights emitting solely from the central core channel
   const coreLightHeadRef = useRef<THREE.PointLight>(null);
   const coreLightMidRef = useRef<THREE.PointLight>(null);
   const coreLightTailRef = useRef<THREE.PointLight>(null);
@@ -104,19 +104,20 @@ export function KoiScene({
   const spineBaseRef = useRef<THREE.Vector3[]>(
     Array.from(
       { length: SPINE_JOINTS },
-      (_, i) => new THREE.Vector3(1.8 - i * 0.22, 0.15, 0),
+      (_, i) => new THREE.Vector3(1.8 - i * 0.18, 0.15, 0),
     ),
   );
   const spineFinalRef = useRef<THREE.Vector3[]>(
     Array.from(
       { length: SPINE_JOINTS },
-      (_, i) => new THREE.Vector3(1.8 - i * 0.22, 0.15, 0),
+      (_, i) => new THREE.Vector3(1.8 - i * 0.18, 0.15, 0),
     ),
   );
 
   const pointerWorldRef = useRef(new THREE.Vector3(999, 999, 0));
   const pointerActiveRef = useRef(false);
   const lastTrailSpawnPosRef = useRef(new THREE.Vector3(999, 999, 0));
+  const lastClickRippleTimeRef = useRef(0);
 
   const dartTargetRef = useRef<{
     pos: THREE.Vector3;
@@ -135,43 +136,47 @@ export function KoiScene({
     })),
   );
   const nextClickRippleIdxRef = useRef(0);
-  const lastClickRippleTimeRef = useRef(0);
 
   const trailRipplesRef = useRef<TrailRipple[]>(
     Array.from({ length: MAX_TRAIL_RIPPLES }, () => ({
       active: false,
       origin: new THREE.Vector3(),
       age: 0,
-      duration: 1.05,
+      duration: 1.0,
       isWake: false,
     })),
   );
   const nextTrailRippleIdxRef = useRef(0);
 
+  // 10 sleek, classic top-down Koi proportions: flush rounded head -> broad shoulders -> graceful taper
   const segmentProfiles = useMemo(
     () => [
-      { width: 0.35, height: 0.28, length: 0.36, metal: "titanium" as const },
-      { width: 0.45, height: 0.36, length: 0.3, metal: "obsidian" as const },
-      { width: 0.43, height: 0.34, length: 0.28, metal: "titanium" as const },
-      { width: 0.37, height: 0.3, length: 0.27, metal: "titanium" as const },
-      { width: 0.31, height: 0.25, length: 0.25, metal: "obsidian" as const },
-      { width: 0.24, height: 0.2, length: 0.24, metal: "titanium" as const },
-      { width: 0.18, height: 0.15, length: 0.22, metal: "obsidian" as const },
-      { width: 0.13, height: 0.11, length: 0.2, metal: "titanium" as const },
+      { width: 0.27, height: 0.21, length: 0.26, metal: "titanium" as const },  // 0: Flush Rounded Head
+      { width: 0.39, height: 0.28, length: 0.25, metal: "obsidian" as const }, // 1: Broad Koi Shoulders
+      { width: 0.4, height: 0.29, length: 0.24, metal: "titanium" as const },  // 2: Upper Body
+      { width: 0.35, height: 0.27, length: 0.23, metal: "titanium" as const }, // 3: Mid-Anterior
+      { width: 0.29, height: 0.24, length: 0.22, metal: "obsidian" as const }, // 4: Mid Body
+      { width: 0.24, height: 0.2, length: 0.21, metal: "obsidian" as const },  // 5: Mid-Posterior
+      { width: 0.19, height: 0.17, length: 0.2, metal: "titanium" as const },  // 6: Taper 1
+      { width: 0.15, height: 0.14, length: 0.19, metal: "titanium" as const }, // 7: Taper 2
+      { width: 0.11, height: 0.11, length: 0.18, metal: "obsidian" as const }, // 8: Peduncle 1
+      { width: 0.085, height: 0.085, length: 0.17, metal: "titanium" as const }, // 9: Peduncle 2
     ],
     [],
   );
 
   const geometries = useMemo(() => {
-    // 3 bevel segments & 36 ring segments cut triangle count ~55% with identical visual craft
-    const unitSegment = new RoundedBoxGeometry(1, 1, 1, 3, 0.22);
-    const pectoralFin = createSweptFinGeometry(0.74, 0.32, 0.34, 0.018);
-    const pelvicFin = createSweptFinGeometry(0.42, 0.2, 0.22, 0.014);
-    const dorsalFin = createSweptFinGeometry(0.66, 0.22, 0.28, 0.016);
-    const caudalBlade = createSweptFinGeometry(0.88, 0.34, 0.38, 0.014);
+    const unitSegment = new RoundedBoxGeometry(1, 1, 1, 3, 0.24);
+    // Flush sculpted Koi forehead cap (matches body bevel language, zero protruding ball)
+    const headCap = new RoundedBoxGeometry(0.24, 0.24, 0.19, 4, 0.095);
+    const pectoralFin = createSweptFinGeometry(0.84, 0.36, 0.34, 0.016);
+    const pelvicFin = createSweptFinGeometry(0.46, 0.22, 0.22, 0.013);
+    const dorsalFin = createSweptFinGeometry(0.72, 0.22, 0.3, 0.015);
+    const caudalBlade = createSweptFinGeometry(1.02, 0.38, 0.36, 0.013);
     const rippleRing = new THREE.RingGeometry(0.95, 1.0, 36);
     return {
       unitSegment,
+      headCap,
       pectoralFin,
       pelvicFin,
       dorsalFin,
@@ -180,7 +185,7 @@ export function KoiScene({
     };
   }, []);
 
-  // Outer armor & fins stay 100% NON-emissive; ONLY the central core spine materials emit light!
+  // Outer armor & fins stay 100% NON-emissive; ONLY the central core spine channel emits light!
   const materials = useMemo(() => {
     const brushedTitanium = new THREE.MeshStandardMaterial({
       color: "#9dafc2",
@@ -198,7 +203,7 @@ export function KoiScene({
       emissiveIntensity: 0,
       envMapIntensity: 1.2,
     });
-    // Translucent metallic-clearcoat fins WITHOUT transmission (avoids 2x full-scene GPU pass per frame!)
+    // Lightweight translucent metallic-clearcoat fins (zero 2x GPU transmission pass!)
     const translucentSilverFin = new THREE.MeshPhysicalMaterial({
       color: "#b9ccd9",
       metalness: 0.55,
@@ -211,7 +216,6 @@ export function KoiScene({
       emissiveIntensity: 0,
       side: THREE.DoubleSide,
     });
-    // Per-segment central core filament materials so a living neural pulse travels head -> tail
     const coreSegments = Array.from(
       { length: BODY_SEGMENTS },
       () =>
@@ -231,7 +235,6 @@ export function KoiScene({
     };
   }, []);
 
-  // Richer gunmetal-silver in Day Mode (no pale milky look); sleek dark steel in Night Mode
   const dayTitaniumColor = useMemo(() => new THREE.Color("#9dafc2"), []);
   const nightTitaniumColor = useMemo(() => new THREE.Color("#6e8499"), []);
   const dayObsidianColor = useMemo(() => new THREE.Color("#0d1317"), []);
@@ -284,7 +287,6 @@ export function KoiScene({
     let downEligible = false;
 
     const handlePointerMove = (e: PointerEvent) => {
-      // Never spawn cursor trail ripples while touch-scrolling on mobile/tablet
       if (e.pointerType === "touch") return;
       if (!unprojectToSwimPlane(e.clientX, e.clientY, tempWorld)) return;
       pointerWorldRef.current.copy(tempWorld);
@@ -328,12 +330,10 @@ export function KoiScene({
       if (!downEligible) return;
       downEligible = false;
 
-      // Ignore scroll drags or long presses so touch scrolling never fires ripples
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
       const elapsed = performance.now() - downTime;
       if (moved > 10 || elapsed > 320) return;
 
-      // Cooldown prevents rapid taps/clicks from cluttering the viewport
       const now = performance.now();
       const cooldownMs = e.pointerType === "touch" ? 1400 : 850;
       if (now - lastClickRippleTimeRef.current < cooldownMs) return;
@@ -383,7 +383,6 @@ export function KoiScene({
       onFirstFrame();
     }
 
-    // Pause simulation when browser tab is hidden to save battery & CPU
     if (typeof document !== "undefined" && document.hidden) return;
 
     const dt = Math.min(rawDelta, 0.04);
@@ -394,7 +393,6 @@ export function KoiScene({
       (targetNight - nightBlendRef.current) * (1 - Math.exp(-dt * 4.5));
     const night = nightBlendRef.current;
 
-    // Outer metallic plates & fins remain purely reflective (zero self-emissive wash)
     materials.brushedTitanium.color
       .copy(dayTitaniumColor)
       .lerp(nightTitaniumColor, night);
@@ -404,7 +402,7 @@ export function KoiScene({
     materials.translucentSilverFin.color
       .copy(dayFinColor)
       .lerp(nightFinColor, night);
-    materials.translucentSilverFin.opacity = THREE.MathUtils.lerp(0.82, 0.72, night);
+    materials.translucentSilverFin.opacity = THREE.MathUtils.lerp(0.78, 0.68, night);
 
     const sDiff = scrollProgressRef.current - smoothedScrollRef.current;
     const sStep = sDiff * (1 - Math.exp(-dt * 4.2));
@@ -417,7 +415,7 @@ export function KoiScene({
       (rawVel - smoothedScrollVelRef.current) * (1 - Math.exp(-dt * 5.5));
     const scrollVel = smoothedScrollVelRef.current;
 
-    orbitClockRef.current += dt * 0.72;
+    orbitClockRef.current += dt * 0.7;
     const tau = orbitClockRef.current;
 
     const inMidJourney = smoothstep(0.06, 0.3, p) * (1 - smoothstep(0.8, 0.95, p));
@@ -466,7 +464,7 @@ export function KoiScene({
     desiredTarget.set(
       anchorX + Math.sin(tau) * loopRx,
       anchorY + Math.sin(tau * 2) * loopRy * 0.55,
-      Math.cos(tau) * 0.28 - inMidJourney * 0.2,
+      Math.cos(tau) * 0.26 - inMidJourney * 0.18,
     );
 
     let isDarting = false;
@@ -480,7 +478,7 @@ export function KoiScene({
     } else if (pointerActiveRef.current && !isMobile) {
       const distToPointer = headPosRef.current.distanceTo(pointerWorldRef.current);
       if (distToPointer < 2.6) {
-        const curiosity = (1 - distToPointer / 2.6) * 0.58;
+        const curiosity = (1 - distToPointer / 2.6) * 0.56;
         desiredTarget.lerp(pointerWorldRef.current, curiosity);
       }
     }
@@ -504,9 +502,9 @@ export function KoiScene({
     headingAngleRef.current += turnDelta;
     const turnRate = turnDelta / Math.max(dt, 1e-4);
 
-    const desiredBank = THREE.MathUtils.clamp(-turnRate * 0.24, -0.68, 0.68);
+    const desiredBank = THREE.MathUtils.clamp(-turnRate * 0.26, -0.68, 0.68);
     bankAngleRef.current +=
-      (desiredBank - bankAngleRef.current) * (1 - Math.exp(-dt * 6.5));
+      (desiredBank - bankAngleRef.current) * (1 - Math.exp(-dt * 6.0));
 
     const cruiseSpeed = isMobile ? 1.05 : 1.38;
     const dartBoost = isDarting
@@ -527,23 +525,23 @@ export function KoiScene({
       steerVec.z * 1.8,
     );
     headPos.addScaledVector(headVelRef.current, dt);
-    headPos.z = THREE.MathUtils.clamp(headPos.z, -1.1, 0.55);
+    headPos.z = THREE.MathUtils.clamp(headPos.z, -1.0, 0.55);
 
-    const koiScale = isMobile ? 0.58 : isTablet ? 0.74 : 0.88;
-    swimPhaseRef.current += dt * (3.6 + nextSpeed * 2.35);
+    const koiScale = isMobile ? 0.6 : isTablet ? 0.78 : 0.92;
+    swimPhaseRef.current += dt * (3.5 + nextSpeed * 2.3);
 
-    // Animate travelling neural bioluminescent wave down the central core spine line (0 -> 7)
+    // Travelling neural bioluminescent wave down the 10 central core spine segments
     const dartGlowBoost = isDarting ? 1.3 : 1.0;
     let headPulse = 1;
     let midPulse = 1;
     let tailPulse = 1;
 
     for (let i = 0; i < BODY_SEGMENTS; i++) {
-      const wave = 0.5 + 0.5 * Math.sin(t * 3.1 - i * 0.72);
+      const wave = 0.5 + 0.5 * Math.sin(t * 3.1 - i * 0.58);
       const sharpPulse = Math.pow(wave, 1.8);
       if (i === 1) headPulse = 0.75 + sharpPulse * 0.75;
-      if (i === 4) midPulse = 0.75 + sharpPulse * 0.75;
-      if (i === 7) tailPulse = 0.75 + sharpPulse * 0.75;
+      if (i === 5) midPulse = 0.75 + sharpPulse * 0.75;
+      if (i === 9) tailPulse = 0.75 + sharpPulse * 0.75;
 
       const mat = materials.coreSegments[i];
       mat.emissive
@@ -555,9 +553,10 @@ export function KoiScene({
         dartGlowBoost;
     }
 
+    // Solve supple 12-joint articulated spine chain + fluid lateral S-wave
     const spineBase = spineBaseRef.current;
     const spineFinal = spineFinalRef.current;
-    const jointSpacing = 0.205 * koiScale;
+    const jointSpacing = 0.175 * koiScale;
 
     spineBase[0].copy(headPos);
     spineFinal[0].copy(headPos);
@@ -578,37 +577,44 @@ export function KoiScene({
 
       const tNorm = i / (SPINE_JOINTS - 1);
       const waveAmp =
-        (0.035 + Math.pow(tNorm, 1.65) * 0.19) *
+        (0.032 + Math.pow(tNorm, 1.55) * 0.24) *
         koiScale *
-        (0.85 + Math.min(nextSpeed, 2.5) * 0.22);
-      const waveOffset = Math.sin(swimPhaseRef.current - i * 0.68) * waveAmp;
+        (0.88 + Math.min(nextSpeed, 2.5) * 0.22);
+      const waveOffset = Math.sin(swimPhaseRef.current - i * 0.56) * waveAmp;
 
       perpVec.set(-dirVec.y, dirVec.x, 0).normalize();
       spineFinal[i].copy(spineBase[i]).addScaledVector(perpVec, waveOffset);
+
+      // Re-enforce exact segment link distance AFTER wave offset so tail segments can NEVER detach!
+      dirVec.subVectors(spineFinal[i], spineFinal[i - 1]);
+      const finalLen = dirVec.length();
+      if (finalLen > 1e-4) {
+        spineFinal[i]
+          .copy(spineFinal[i - 1])
+          .addScaledVector(dirVec.divideScalar(finalLen), jointSpacing);
+      }
     }
 
-    // Position the 3 tight internal core-line point lights right inside the spine seam!
-    // They cast real grazing light onto the inner beveled edges of the dark metal plates & fins
+    // 3 tight internal spine lights grazing the inner metal bevels
     if (coreLightHeadRef.current) {
       coreLightHeadRef.current.position.copy(spineFinal[1]);
       coreLightHeadRef.current.position.z += 0.12;
       coreLightHeadRef.current.intensity = night * 2.2 * headPulse * dartGlowBoost;
     }
     if (coreLightMidRef.current) {
-      coreLightMidRef.current.position.copy(spineFinal[4]);
+      coreLightMidRef.current.position.copy(spineFinal[5]);
       coreLightMidRef.current.position.z += 0.1;
       coreLightMidRef.current.intensity = night * 2.0 * midPulse * dartGlowBoost;
     }
     if (coreLightTailRef.current) {
-      coreLightTailRef.current.position.copy(spineFinal[7]);
+      coreLightTailRef.current.position.copy(spineFinal[9]);
       coreLightTailRef.current.position.z += 0.08;
       coreLightTailRef.current.intensity = night * 1.6 * tailPulse * dartGlowBoost;
     }
 
-    // Co-planar swimming water-wake ripples trailing directly from the Koi in both Light & Night modes
-    // (keeps the Koi visually submerged IN the water plane rather than hovering above a floor)
+    // Co-planar swimming water-wake ripples trailing directly from the tail
     const tailTip = spineFinal[SPINE_JOINTS - 1];
-    if (tailTip.distanceTo(lastWakePosRef.current) > 0.62) {
+    if (tailTip.distanceTo(lastWakePosRef.current) > 0.66) {
       lastWakePosRef.current.copy(tailTip);
       const idx = nextTrailRippleIdxRef.current;
       nextTrailRippleIdxRef.current = (idx + 1) % MAX_TRAIL_RIPPLES;
@@ -617,7 +623,7 @@ export function KoiScene({
       wake.origin.copy(tailTip);
       wake.origin.z = tailTip.z - 0.04;
       wake.age = 0;
-      wake.duration = 1.35;
+      wake.duration = 1.3;
       wake.isWake = true;
     }
 
@@ -637,11 +643,12 @@ export function KoiScene({
       lookMat.makeBasis(dirVec, perpVec, realUpVec);
       segQuat.setFromRotationMatrix(lookMat);
 
-      const localBank = bankAngleRef.current * (1 - i * 0.06);
+      const localBank = bankAngleRef.current * (1 - i * 0.05);
       rollQuat.setFromAxisAngle(forwardAxis, localBank);
       segQuat.multiply(rollQuat);
 
-      segGroup.position.copy(front);
+      // Anchor each segment at the exact midpoint between front & back joints so every link stays tightly interlocked
+      segGroup.position.lerpVectors(front, back, 0.5);
       segGroup.quaternion.copy(segQuat);
       segGroup.scale.setScalar(koiScale);
     }
@@ -649,34 +656,34 @@ export function KoiScene({
     const finFlutter = Math.sin(swimPhaseRef.current * 0.85);
     if (leftPectoralRef.current) {
       leftPectoralRef.current.rotation.z =
-        -0.38 + finFlutter * 0.14 - bankAngleRef.current * 0.25;
-      leftPectoralRef.current.rotation.y = 0.22 + finFlutter * 0.08;
+        -0.38 + finFlutter * 0.16 - bankAngleRef.current * 0.25;
+      leftPectoralRef.current.rotation.y = 0.22 + finFlutter * 0.09;
     }
     if (rightPectoralRef.current) {
       rightPectoralRef.current.rotation.z =
-        0.38 - finFlutter * 0.14 - bankAngleRef.current * 0.25;
-      rightPectoralRef.current.rotation.y = -0.22 - finFlutter * 0.08;
+        0.38 - finFlutter * 0.16 - bankAngleRef.current * 0.25;
+      rightPectoralRef.current.rotation.y = -0.22 - finFlutter * 0.09;
     }
     if (leftPelvicRef.current) {
       leftPelvicRef.current.rotation.z =
-        -0.45 + Math.cos(swimPhaseRef.current) * 0.12;
+        -0.45 + Math.cos(swimPhaseRef.current) * 0.14;
     }
     if (rightPelvicRef.current) {
       rightPelvicRef.current.rotation.z =
-        0.45 - Math.cos(swimPhaseRef.current) * 0.12;
+        0.45 - Math.cos(swimPhaseRef.current) * 0.14;
     }
     if (dorsalFinRef.current) {
       dorsalFinRef.current.rotation.x =
-        Math.sin(swimPhaseRef.current - 1.1) * 0.18;
+        Math.sin(swimPhaseRef.current - 1.1) * 0.2;
     }
-    const tailSweep = Math.sin(swimPhaseRef.current - 5.2) * 0.42;
+    const tailSweep = Math.sin(swimPhaseRef.current - 5.4) * 0.48;
     if (upperTailRef.current) {
       upperTailRef.current.rotation.z = tailSweep;
-      upperTailRef.current.rotation.y = -0.28 + tailSweep * 0.2;
+      upperTailRef.current.rotation.y = -0.28 + tailSweep * 0.22;
     }
     if (lowerTailRef.current) {
       lowerTailRef.current.rotation.z = tailSweep * 0.92;
-      lowerTailRef.current.rotation.y = 0.28 + tailSweep * 0.2;
+      lowerTailRef.current.rotation.y = 0.28 + tailSweep * 0.22;
     }
 
     const useAdditive = night > 0.45;
@@ -716,7 +723,7 @@ export function KoiScene({
         mesh.scale.setScalar(radius);
 
         const mat = mesh.material as THREE.MeshBasicMaterial;
-        const isEmerald = k === 0 || k === 2 || k === 4;
+        const isEmerald = k === 0 || k === 2;
         mat.color
           .copy(isEmerald ? dayRippleEmerald : dayRippleSilver)
           .lerp(isEmerald ? nightRippleEmerald : nightRippleAqua, night);
@@ -749,8 +756,8 @@ export function KoiScene({
       }
 
       const prog = tr.age / tr.duration;
-      const maxR = tr.isWake ? 0.8 : 0.58;
-      const radius = 0.1 + (1 - Math.pow(1 - prog, 2)) * maxR;
+      const maxR = tr.isWake ? 0.76 : 0.54;
+      const radius = 0.09 + (1 - Math.pow(1 - prog, 2)) * maxR;
       mesh.visible = true;
       mesh.position.copy(tr.origin);
       mesh.scale.setScalar(radius);
@@ -767,22 +774,21 @@ export function KoiScene({
         mat.needsUpdate = true;
       }
       const peakAlpha = tr.isWake
-        ? THREE.MathUtils.lerp(0.22, 0.32, night)
-        : 0.22 + night * 0.18;
+        ? THREE.MathUtils.lerp(0.2, 0.3, night)
+        : 0.2 + night * 0.16;
       mat.opacity = (1 - prog) * peakAlpha;
     }
   });
 
   return (
     <>
-      {/* Subtle cool rim highlights in Day Mode; kept faint in Night Mode so the core spine dominates */}
       <pointLight
         position={[-3, 3, 4]}
         intensity={isDark ? 0.32 : 0.85}
         color="#bae6fd"
       />
 
-      {/* 3 Tight Internal Spine Core PointLights — emit ambient light strictly from the Koi's central core line! */}
+      {/* 3 Tight Internal Spine Core PointLights */}
       <pointLight
         ref={coreLightHeadRef}
         color="#34d399"
@@ -805,6 +811,7 @@ export function KoiScene({
         decay={2.0}
       />
 
+      {/* Sculptural 10-Segment Articulated Cube-Link Koi */}
       <group>
         {segmentProfiles.map((prof, idx) => {
           const armorMaterial =
@@ -821,7 +828,7 @@ export function KoiScene({
                 segmentRefs.current[idx] = el;
               }}
             >
-              {/* Split Left & Right Chamfered Metal Shell Halves — framing the central luminous core channel */}
+              {/* Split Left & Right Chamfered Metal Shell Halves */}
               <mesh
                 geometry={geometries.unitSegment}
                 material={armorMaterial}
@@ -839,13 +846,38 @@ export function KoiScene({
                 receiveShadow
               />
 
-              {/* THE CENTRAL CORE LINE — sole bioluminescent filament running straight through the Koi's spine */}
+              {/* Central Bioluminescent Core Spine Filament */}
               <mesh
                 geometry={geometries.unitSegment}
                 material={materials.coreSegments[idx]}
                 position={[0, 0, 0]}
-                scale={[prof.length * 1.12, prof.width * 0.14, prof.height * 1.08]}
+                scale={[prof.length * 1.24, prof.width * 0.14, prof.height * 1.08]}
               />
+
+              {/* Flush Sculpted Koi Forehead & Subtle Lateral Eye-Line Accents */}
+              {idx === 0 && (
+                <>
+                  <mesh
+                    geometry={geometries.headCap}
+                    material={materials.brushedTitanium}
+                    position={[prof.length * 0.32, 0, 0]}
+                    castShadow
+                    receiveShadow
+                  />
+                  <mesh
+                    geometry={geometries.unitSegment}
+                    material={materials.coreSegments[0]}
+                    position={[prof.length * 0.16, prof.width * 0.48, 0.025]}
+                    scale={[0.085, 0.02, 0.024]}
+                  />
+                  <mesh
+                    geometry={geometries.unitSegment}
+                    material={materials.coreSegments[0]}
+                    position={[prof.length * 0.16, -prof.width * 0.48, 0.025]}
+                    scale={[0.085, 0.02, 0.024]}
+                  />
+                </>
+              )}
 
               {idx === 1 && (
                 <>
@@ -868,17 +900,17 @@ export function KoiScene({
                 </>
               )}
 
-              {idx === 2 && (
+              {idx === 3 && (
                 <mesh
                   ref={dorsalFinRef}
                   geometry={geometries.dorsalFin}
                   material={materials.translucentSilverFin}
-                  position={[-0.05, 0, prof.height * 0.5]}
+                  position={[-0.04, 0, prof.height * 0.5]}
                   rotation={[Math.PI * 0.5, 0, Math.PI]}
                 />
               )}
 
-              {idx === 4 && (
+              {idx === 5 && (
                 <>
                   <mesh
                     ref={leftPelvicRef}
@@ -905,15 +937,15 @@ export function KoiScene({
                     ref={upperTailRef}
                     geometry={geometries.caudalBlade}
                     material={materials.translucentSilverFin}
-                    rotation={[0.35, -0.28, 0]}
+                    rotation={[0.18, -0.2, 0.24]}
                     scale={[-1, 1, 1]}
                   />
                   <mesh
                     ref={lowerTailRef}
                     geometry={geometries.caudalBlade}
                     material={materials.translucentSilverFin}
-                    rotation={[-0.35, 0.28, 0]}
-                    scale={[-0.88, -0.92, 1]}
+                    rotation={[-0.18, 0.2, -0.24]}
+                    scale={[-0.92, -0.95, 1]}
                   />
                 </group>
               )}
@@ -922,6 +954,7 @@ export function KoiScene({
         })}
       </group>
 
+      {/* Subtle Water-Ripple Rings */}
       <group>
         {Array.from({ length: MAX_CLICK_RIPPLES * RINGS_PER_RIPPLE }).map(
           (_, idx) => (
