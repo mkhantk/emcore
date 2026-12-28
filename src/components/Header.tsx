@@ -24,13 +24,12 @@ export function Header({ isDark, onToggleTheme }: HeaderProps) {
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 sm:px-10">
         <a
           href="#top"
-          className="group flex flex-col leading-none focus:outline-none"
+          aria-label="Min Khant Kyaw — Home"
+          className="font-display group inline-flex items-baseline text-xl font-extrabold tracking-[-0.04em] text-[var(--ink-primary)] focus:outline-none"
         >
-          <span className="text-lg font-semibold tracking-tight text-[var(--ink-primary)]">
-            {SITE_PROFILE.brand}
-          </span>
-          <span className="font-mono text-[10px] tracking-wide text-[var(--ink-secondary)]">
-            {SITE_PROFILE.domain}
+          <span>{SITE_PROFILE.brand}</span>
+          <span className="text-[var(--accent-emerald)] transition-transform duration-300 group-hover:scale-125">
+            .
           </span>
         </a>
 

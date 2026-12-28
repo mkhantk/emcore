@@ -104,7 +104,7 @@ test.describe("emcore.top portfolio E2E verification", () => {
       page.getByRole("link", { name: /ChateSat/i }),
     ).toHaveAttribute("href", "https://github.com/happer64bit/chate-sat");
     await expect(
-      page.getByRole("link", { name: /hello@emcore\.top/i }),
-    ).toHaveAttribute("href", "mailto:hello@emcore.top");
+      page.getByRole("link", { name: /mkhantk102@gmail\.com/i }),
+    ).toHaveAttribute("href", "mailto:mkhantk102@gmail.com");
   });
 });

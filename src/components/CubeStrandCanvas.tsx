@@ -18,7 +18,13 @@ interface CubeStrandCanvasProps {
   onReady: () => void;
 }
 
-function StudioLightingAndEnv({ isDark }: { isDark: boolean }) {
+function StudioLightingAndEnv({
+  isDark,
+  enableShadows,
+}: {
+  isDark: boolean;
+  enableShadows: boolean;
+}) {
   const { gl, scene } = useThree();
 
   useEffect(() => {
@@ -50,9 +56,9 @@ function StudioLightingAndEnv({ isDark }: { isDark: boolean }) {
         position={[5, 8, 6]}
         intensity={isDark ? 0.48 : 1.65}
         color={isDark ? "#bae6fd" : "#ffffff"}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        castShadow={enableShadows}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
         shadow-camera-near={1}
         shadow-camera-far={20}
         shadow-camera-left={-5}
@@ -100,6 +106,14 @@ export function CubeStrandCanvas({
   onReady,
 }: CubeStrandCanvasProps) {
   const [webglAvailable, setWebglAvailable] = useState(true);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    setIsMobileViewport(window.innerWidth < 640);
+    const onResize = () => setIsMobileViewport(window.innerWidth < 640);
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     try {
@@ -127,16 +141,19 @@ export function CubeStrandCanvas({
     >
       <CanvasErrorBoundary onFallback={onReady}>
         <Canvas
-          shadows
-          dpr={[1, 1.75]}
+          shadows={!isMobileViewport}
+          dpr={isMobileViewport ? [1, 1.25] : [1, 1.5]}
           camera={{ position: [0, 0, 7.6], fov: 36 }}
           gl={{
-            antialias: true,
+            antialias: !isMobileViewport,
             alpha: true,
             powerPreference: "high-performance",
           }}
         >
-          <StudioLightingAndEnv isDark={isDark} />
+          <StudioLightingAndEnv
+            isDark={isDark}
+            enableShadows={!isMobileViewport}
+          />
           <KoiScene
             isDark={isDark}
             scrollProgressRef={scrollProgressRef}

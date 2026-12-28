@@ -8,9 +8,9 @@ import { smoothstep } from "./springMath";
 
 const SPINE_JOINTS = 10;
 const BODY_SEGMENTS = 8;
-const MAX_CLICK_RIPPLES = 4;
-const RINGS_PER_RIPPLE = 6;
-const MAX_TRAIL_RIPPLES = 14;
+const MAX_CLICK_RIPPLES = 3;
+const RINGS_PER_RIPPLE = 3;
+const MAX_TRAIL_RIPPLES = 10;
 
 interface ClickRipple {
   active: boolean;
@@ -131,10 +131,11 @@ export function KoiScene({
       active: false,
       origin: new THREE.Vector3(),
       age: 0,
-      duration: 1.95,
+      duration: 1.25,
     })),
   );
   const nextClickRippleIdxRef = useRef(0);
+  const lastClickRippleTimeRef = useRef(0);
 
   const trailRipplesRef = useRef<TrailRipple[]>(
     Array.from({ length: MAX_TRAIL_RIPPLES }, () => ({
@@ -162,12 +163,13 @@ export function KoiScene({
   );
 
   const geometries = useMemo(() => {
-    const unitSegment = new RoundedBoxGeometry(1, 1, 1, 5, 0.22);
+    // 3 bevel segments & 36 ring segments cut triangle count ~55% with identical visual craft
+    const unitSegment = new RoundedBoxGeometry(1, 1, 1, 3, 0.22);
     const pectoralFin = createSweptFinGeometry(0.74, 0.32, 0.34, 0.018);
     const pelvicFin = createSweptFinGeometry(0.42, 0.2, 0.22, 0.014);
     const dorsalFin = createSweptFinGeometry(0.66, 0.22, 0.28, 0.016);
     const caudalBlade = createSweptFinGeometry(0.88, 0.34, 0.38, 0.014);
-    const rippleRing = new THREE.RingGeometry(0.95, 1.0, 64);
+    const rippleRing = new THREE.RingGeometry(0.95, 1.0, 36);
     return {
       unitSegment,
       pectoralFin,
@@ -196,14 +198,13 @@ export function KoiScene({
       emissiveIntensity: 0,
       envMapIntensity: 1.2,
     });
+    // Translucent metallic-clearcoat fins WITHOUT transmission (avoids 2x full-scene GPU pass per frame!)
     const translucentSilverFin = new THREE.MeshPhysicalMaterial({
       color: "#b9ccd9",
-      metalness: 0.42,
-      roughness: 0.15,
-      transmission: 0.5,
+      metalness: 0.55,
+      roughness: 0.14,
       transparent: true,
-      opacity: 0.78,
-      ior: 1.4,
+      opacity: 0.72,
       clearcoat: 1,
       clearcoatRoughness: 0.12,
       emissive: "#000000",
@@ -277,13 +278,19 @@ export function KoiScene({
     };
 
     const tempWorld = new THREE.Vector3();
+    let downX = 0;
+    let downY = 0;
+    let downTime = 0;
+    let downEligible = false;
 
     const handlePointerMove = (e: PointerEvent) => {
+      // Never spawn cursor trail ripples while touch-scrolling on mobile/tablet
+      if (e.pointerType === "touch") return;
       if (!unprojectToSwimPlane(e.clientX, e.clientY, tempWorld)) return;
       pointerWorldRef.current.copy(tempWorld);
       pointerActiveRef.current = true;
 
-      if (tempWorld.distanceTo(lastTrailSpawnPosRef.current) > 0.52) {
+      if (tempWorld.distanceTo(lastTrailSpawnPosRef.current) > 0.78) {
         lastTrailSpawnPosRef.current.copy(tempWorld);
         const idx = nextTrailRippleIdxRef.current;
         nextTrailRippleIdxRef.current = (idx + 1) % MAX_TRAIL_RIPPLES;
@@ -292,7 +299,7 @@ export function KoiScene({
         tr.origin.copy(tempWorld);
         tr.origin.z = -0.35;
         tr.age = 0;
-        tr.duration = 0.95;
+        tr.duration = 0.85;
         tr.isWake = false;
       }
     };
@@ -308,8 +315,29 @@ export function KoiScene({
           "a, button, input, textarea, select, [role='button'], [role='tab'], [role='dialog'], aside, nav",
         )
       ) {
+        downEligible = false;
         return;
       }
+      downEligible = true;
+      downX = e.clientX;
+      downY = e.clientY;
+      downTime = performance.now();
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (!downEligible) return;
+      downEligible = false;
+
+      // Ignore scroll drags or long presses so touch scrolling never fires ripples
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const elapsed = performance.now() - downTime;
+      if (moved > 10 || elapsed > 320) return;
+
+      // Cooldown prevents rapid taps/clicks from cluttering the viewport
+      const now = performance.now();
+      const cooldownMs = e.pointerType === "touch" ? 1400 : 850;
+      if (now - lastClickRippleTimeRef.current < cooldownMs) return;
+      lastClickRippleTimeRef.current = now;
 
       if (!unprojectToSwimPlane(e.clientX, e.clientY, tempWorld)) return;
 
@@ -323,17 +351,19 @@ export function KoiScene({
 
       dartTargetRef.current.pos.copy(tempWorld);
       dartTargetRef.current.pos.z = 0.08;
-      dartTargetRef.current.ttl = 2.6;
+      dartTargetRef.current.ttl = 2.2;
     };
 
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("pointerleave", handlePointerLeave, { passive: true });
     window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    window.addEventListener("pointerup", handlePointerUp, { passive: true });
 
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
     };
   }, [camera, ndcVec, rayDir]);
 
@@ -352,6 +382,9 @@ export function KoiScene({
       firedReadyRef.current = true;
       onFirstFrame();
     }
+
+    // Pause simulation when browser tab is hidden to save battery & CPU
+    if (typeof document !== "undefined" && document.hidden) return;
 
     const dt = Math.min(rawDelta, 0.04);
     const t = state.clock.getElapsedTime();
@@ -670,11 +703,13 @@ export function KoiScene({
         }
 
         const prog = localAge / life;
-        const eased = 1 - Math.pow(1 - prog, 2.4);
-        const radius = 0.12 + eased * (1.35 + k * 0.22);
-        const baseAlpha =
-          Math.pow(1 - prog, 1.8) * (k % 2 === 0 ? 0.56 : 0.44);
-        const alpha = baseAlpha * (1 + night * 0.5);
+        const eased = 1 - Math.pow(1 - prog, 2.2);
+        const maxRadius = isMobile ? 0.44 + k * 0.1 : 0.72 + k * 0.14;
+        const radius = 0.08 + eased * maxRadius;
+        const peakOpacity = isMobile
+          ? 0.2 + night * 0.12
+          : (k === 0 ? 0.3 : 0.22) * (1 + night * 0.35);
+        const alpha = Math.pow(1 - prog, 2.0) * peakOpacity;
 
         mesh.visible = true;
         mesh.position.copy(ripple.origin);

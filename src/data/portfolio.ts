@@ -30,7 +30,7 @@ export interface ExperienceItem {
 }
 
 export const SITE_PROFILE = {
-  brand: "emcore",
+  brand: "mk",
   domain: "emcore.top",
   name: "Min Khant Kyaw",
   roleLabel: "DEVELOPER & QA ENGINEER",
@@ -40,7 +40,7 @@ export const SITE_PROFILE = {
   approachDetail:
     "Curious about technology since 2019 and now in my first year of professional IT experience. I work across PHP, WordPress, JavaScript, and TypeScript while building automated testing skills with Playwright and Cypress.",
   heroStack: ["PHP", "WordPress", "TypeScript", "Playwright", "Cypress"],
-  email: "hello@emcore.top",
+  email: "mkhantk102@gmail.com",
   github: "https://github.com/mkhantk",
   linkedin: "https://www.linkedin.com/in/minkhantkyaw102",
   resumeUrl: "#contact",

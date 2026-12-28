@@ -39,6 +39,10 @@ export function Preloader({ sceneReady, onComplete }: PreloaderProps) {
 
   useEffect(() => {
     let active = true;
+    const fontCap = window.setTimeout(() => {
+      if (active) setFontsReady(true);
+    }, 500);
+
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
         if (active) setFontsReady(true);
@@ -48,16 +52,17 @@ export function Preloader({ sceneReady, onComplete }: PreloaderProps) {
     }
     return () => {
       active = false;
+      window.clearTimeout(fontCap);
     };
   }, []);
 
-  // Safety ceiling so preloader never hangs on slow fonts or headless/non-WebGL devices
+  // Safety ceiling so preloader never delays LCP on slow or headless/non-WebGL devices
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setFontsReady(true);
       setDomReady(true);
       setFallbackReady(true);
-    }, 1800);
+    }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -80,10 +85,10 @@ export function Preloader({ sceneReady, onComplete }: PreloaderProps) {
           window.clearInterval(frame);
           return prev;
         }
-        const step = Math.max(4, Math.ceil((target - prev) / 3));
+        const step = Math.max(8, Math.ceil((target - prev) / 2));
         return Math.min(target, prev + step);
       });
-    }, 30);
+    }, 24);
 
     return () => window.clearInterval(frame);
   }, [domReady, fontsReady, sceneReady, fallbackReady]);
@@ -104,16 +109,16 @@ export function Preloader({ sceneReady, onComplete }: PreloaderProps) {
     const holdTimer = window.setTimeout(() => {
       setExiting(true);
       onComplete();
-    }, 200);
+    }, 120);
     return () => window.clearTimeout(holdTimer);
   }, [progress, exiting, onComplete]);
 
-  // Step 2: Unmount preloader cleanly after the 700ms slide-up transition finishes
+  // Step 2: Unmount preloader cleanly after the 550ms slide-up transition finishes
   useEffect(() => {
     if (!exiting) return;
     const unmountTimer = window.setTimeout(() => {
       setUnmounted(true);
-    }, 760);
+    }, 600);
     return () => window.clearTimeout(unmountTimer);
   }, [exiting]);
 
@@ -124,15 +129,15 @@ export function Preloader({ sceneReady, onComplete }: PreloaderProps) {
       data-testid="preloader"
       aria-label="Loading Min Khant Kyaw portfolio"
       aria-busy={!exiting}
-      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[var(--bg-paper)] px-6 py-8 text-[var(--ink-primary)] transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] sm:px-12 sm:py-10 ${
+      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[var(--bg-paper)] px-6 py-8 text-[var(--ink-primary)] transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] sm:px-12 sm:py-10 ${
         exiting ? "-translate-y-full pointer-events-none" : "translate-y-0"
       }`}
     >
       <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-        <span className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
-          emcore
+        <span className="font-display text-lg font-extrabold tracking-[-0.04em] text-[var(--ink-primary)]">
+          mk<span className="text-[var(--accent-emerald)]">.</span>
         </span>
-        <span className="font-mono text-[11px]">emcore.top</span>
+        <span className="font-mono text-[11px]">Min Khant Kyaw</span>
       </div>
 
       <div className="mx-auto flex w-full max-w-xl flex-col gap-6">

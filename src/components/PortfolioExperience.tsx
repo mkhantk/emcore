@@ -419,8 +419,7 @@ export function PortfolioExperience() {
               </div>
 
               <p className="font-mono">
-                © {new Date().getFullYear()} {SITE_PROFILE.name} —{" "}
-                {SITE_PROFILE.domain}
+                © {new Date().getFullYear()} {SITE_PROFILE.name}
               </p>
             </footer>
           </section>
