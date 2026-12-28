@@ -188,7 +188,7 @@ export function PortfolioExperience() {
 
                 <h1
                   aria-label={`${SITE_PROFILE.name}.`}
-                  className="font-display hero-reveal mt-5 whitespace-nowrap text-[clamp(2.1rem,8.5vw,4.6rem)] font-extrabold leading-none tracking-[-0.042em] text-[var(--ink-primary)] sm:text-[clamp(2.65rem,4.85vw,4.6rem)]"
+                  className="font-display hero-reveal mt-5 whitespace-nowrap text-[clamp(2.1rem,8.4vw,4.6rem)] font-bold leading-none tracking-[-0.04em] text-[var(--ink-primary)] sm:text-[clamp(2.6rem,4.7vw,4.6rem)]"
                 >
                   {Array.from(SITE_PROFILE.name).map((ch, idx) => (
                     <span
@@ -265,19 +265,17 @@ export function PortfolioExperience() {
               <div className="frosted-editorial-panel rounded-2xl p-6 sm:p-10 lg:col-span-8">
                 <p
                   id="approach-statement"
-                  className="font-display text-2xl font-semibold leading-[1.34] tracking-[-0.024em] text-[var(--ink-primary)] sm:text-3xl lg:text-[2.2rem]"
+                  className="font-display text-xl font-bold leading-[1.35] tracking-[-0.025em] text-[var(--ink-primary)] sm:text-2xl lg:text-[1.95rem]"
                 >
                   {SITE_PROFILE.approachStatement.split(" ").map((word, idx) => {
-                    const isSerifAccent = SERIF_ACCENT_WORDS.has(
+                    const isAccent = SERIF_ACCENT_WORDS.has(
                       word.toLowerCase(),
                     );
                     return (
                       <span
                         key={`${word}-${idx}`}
                         className={`approach-word inline-block mr-[0.27em] ${
-                          isSerifAccent
-                            ? "font-editorial italic font-normal text-[1.12em] tracking-normal text-[var(--accent-emerald)]"
-                            : ""
+                          isAccent ? "text-[var(--accent-emerald)]" : ""
                         }`}
                       >
                         {word}
@@ -355,9 +353,7 @@ export function PortfolioExperience() {
             <div className="reveal-up">
               <h2 className="font-display text-3xl font-bold tracking-[-0.03em] text-[var(--ink-primary)] sm:text-5xl">
                 Let&apos;s build something{" "}
-                <span className="font-editorial italic font-normal text-[1.08em] tracking-normal text-[var(--accent-emerald)]">
-                  reliable.
-                </span>
+                <span className="text-[var(--accent-emerald)]">reliable.</span>
               </h2>
 
               <div className="mt-6 flex flex-wrap items-center gap-4">

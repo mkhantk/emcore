@@ -22,7 +22,7 @@ export function QaCraftBand() {
           </div>
           <h2 className="font-display mt-4 max-w-2xl text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
             Quality{" "}
-            <span className="font-editorial italic font-normal text-[1.08em] tracking-normal text-[var(--accent-emerald-bright)]">
+            <span className="text-[var(--accent-emerald-bright)]">
               engineered
             </span>{" "}
             into every commit.
