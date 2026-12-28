@@ -57,11 +57,13 @@ function createSweptFinGeometry(
 
 export function KoiScene({
   isDark = false,
+  companionUnlocked = false,
   scrollProgressRef,
   scrollVelocityRef,
   onFirstFrame,
 }: {
   isDark?: boolean;
+  companionUnlocked?: boolean;
   scrollProgressRef: React.MutableRefObject<number>;
   scrollVelocityRef: React.MutableRefObject<number>;
   onFirstFrame: () => void;
@@ -75,8 +77,18 @@ export function KoiScene({
   const rightPectoralRef = useRef<THREE.Mesh>(null);
   const leftPelvicRef = useRef<THREE.Mesh>(null);
   const rightPelvicRef = useRef<THREE.Mesh>(null);
-  const upperTailRef = useRef<THREE.Mesh>(null);
-  const lowerTailRef = useRef<THREE.Mesh>(null);
+  const tailGroupRef = useRef<THREE.Group>(null);
+
+  // Companion Koi refs (only active when unlocked via secret 5-tap Easter egg)
+  const compSegmentRefs = useRef<(THREE.Group | null)[]>([]);
+  const compDorsalFinRef = useRef<THREE.Mesh>(null);
+  const compLeftPectoralRef = useRef<THREE.Mesh>(null);
+  const compRightPectoralRef = useRef<THREE.Mesh>(null);
+  const compLeftPelvicRef = useRef<THREE.Mesh>(null);
+  const compRightPelvicRef = useRef<THREE.Mesh>(null);
+  const compTailGroupRef = useRef<THREE.Group>(null);
+  const compLightHeadRef = useRef<THREE.PointLight>(null);
+  const compLightMidRef = useRef<THREE.PointLight>(null);
 
   // 3 tight internal spine point lights emitting solely from the central core channel
   const coreLightHeadRef = useRef<THREE.PointLight>(null);
@@ -111,6 +123,27 @@ export function KoiScene({
     Array.from(
       { length: SPINE_JOINTS },
       (_, i) => new THREE.Vector3(1.8 - i * 0.18, 0.15, 0),
+    ),
+  );
+
+  // Companion Koi kinematics state
+  const prevCompanionUnlockedRef = useRef(false);
+  const compSwimPhaseRef = useRef(1.9);
+  const compHeadPosRef = useRef(new THREE.Vector3(4.5, -1.2, -0.15));
+  const compHeadVelRef = useRef(new THREE.Vector3(-0.6, 0.4, 0));
+  const compHeadingAngleRef = useRef(Math.PI * 0.85);
+  const compBankAngleRef = useRef(0);
+  const compLastWakePosRef = useRef(new THREE.Vector3(999, 999, 0));
+  const compSpineBaseRef = useRef<THREE.Vector3[]>(
+    Array.from(
+      { length: SPINE_JOINTS },
+      (_, i) => new THREE.Vector3(4.5 + i * 0.15, -1.2 - i * 0.06, -0.15),
+    ),
+  );
+  const compSpineFinalRef = useRef<THREE.Vector3[]>(
+    Array.from(
+      { length: SPINE_JOINTS },
+      (_, i) => new THREE.Vector3(4.5 + i * 0.15, -1.2 - i * 0.06, -0.15),
     ),
   );
 
@@ -227,11 +260,59 @@ export function KoiScene({
           emissiveIntensity: 0.55,
         }),
     );
+
+    // Companion Koi palette: Moonstone Pearl + Deep Abyssal Sapphire-Teal + Glacial Sky-Blue fins
+    const compMoonstone = new THREE.MeshPhysicalMaterial({
+      color: "#eef6fa",
+      metalness: 0.28,
+      roughness: 0.14,
+      clearcoat: 1,
+      clearcoatRoughness: 0.1,
+      emissive: "#000000",
+      emissiveIntensity: 0,
+      envMapIntensity: 1.35,
+    });
+    const compSapphire = new THREE.MeshStandardMaterial({
+      color: "#113b4a",
+      metalness: 0.52,
+      roughness: 0.22,
+      emissive: "#000000",
+      emissiveIntensity: 0,
+      envMapIntensity: 1.25,
+    });
+    const compGlacialFin = new THREE.MeshPhysicalMaterial({
+      color: "#7dd3fc",
+      metalness: 0.45,
+      roughness: 0.14,
+      transparent: true,
+      opacity: 0.72,
+      clearcoat: 1,
+      clearcoatRoughness: 0.12,
+      emissive: "#000000",
+      emissiveIntensity: 0,
+      side: THREE.DoubleSide,
+    });
+    const compCoreSegments = Array.from(
+      { length: BODY_SEGMENTS },
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: "#38bdf8",
+          metalness: 0.2,
+          roughness: 0.15,
+          emissive: "#0ea5e9",
+          emissiveIntensity: 0.55,
+        }),
+    );
+
     return {
       brushedTitanium,
       deepObsidian,
       translucentSilverFin,
       coreSegments,
+      compMoonstone,
+      compSapphire,
+      compGlacialFin,
+      compCoreSegments,
     };
   }, []);
 
@@ -246,12 +327,24 @@ export function KoiScene({
   const nightCoreEmissive = useMemo(() => new THREE.Color("#34d399"), []);
   const nightCorePulsePeak = useMemo(() => new THREE.Color("#6ee7b7"), []);
 
+  const dayCompMoonstoneColor = useMemo(() => new THREE.Color("#eef6fa"), []);
+  const nightCompMoonstoneColor = useMemo(() => new THREE.Color("#9cb9c9"), []);
+  const dayCompSapphireColor = useMemo(() => new THREE.Color("#113b4a"), []);
+  const nightCompSapphireColor = useMemo(() => new THREE.Color("#0b2530"), []);
+  const dayCompFinColor = useMemo(() => new THREE.Color("#7dd3fc"), []);
+  const nightCompFinColor = useMemo(() => new THREE.Color("#38bdf8"), []);
+  const dayCompCoreEmissive = useMemo(() => new THREE.Color("#0284c7"), []);
+  const nightCompCoreEmissive = useMemo(() => new THREE.Color("#38bdf8"), []);
+  const nightCompCorePulsePeak = useMemo(() => new THREE.Color("#bae6fd"), []);
+
   const dayRippleSilver = useMemo(() => new THREE.Color("#64748b"), []);
   const nightRippleAqua = useMemo(() => new THREE.Color("#38bdf8"), []);
   const dayRippleEmerald = useMemo(() => new THREE.Color("#059669"), []);
   const nightRippleEmerald = useMemo(() => new THREE.Color("#34d399"), []);
 
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
+  const compDesiredTarget = useMemo(() => new THREE.Vector3(), []);
+  const sepVec = useMemo(() => new THREE.Vector3(), []);
   const steerVec = useMemo(() => new THREE.Vector3(), []);
   const dirVec = useMemo(() => new THREE.Vector3(), []);
   const perpVec = useMemo(() => new THREE.Vector3(), []);
@@ -374,6 +467,10 @@ export function KoiScene({
       materials.deepObsidian.dispose();
       materials.translucentSilverFin.dispose();
       materials.coreSegments.forEach((m) => m.dispose());
+      materials.compMoonstone.dispose();
+      materials.compSapphire.dispose();
+      materials.compGlacialFin.dispose();
+      materials.compCoreSegments.forEach((m) => m.dispose());
     };
   }, [geometries, materials]);
 
@@ -502,9 +599,9 @@ export function KoiScene({
     headingAngleRef.current += turnDelta;
     const turnRate = turnDelta / Math.max(dt, 1e-4);
 
-    const desiredBank = THREE.MathUtils.clamp(-turnRate * 0.26, -0.68, 0.68);
+    const desiredBank = THREE.MathUtils.clamp(-turnRate * 0.16, -0.32, 0.32);
     bankAngleRef.current +=
-      (desiredBank - bankAngleRef.current) * (1 - Math.exp(-dt * 6.0));
+      (desiredBank - bankAngleRef.current) * (1 - Math.exp(-dt * 5.0));
 
     const cruiseSpeed = isMobile ? 1.05 : 1.38;
     const dartBoost = isDarting
@@ -656,34 +753,276 @@ export function KoiScene({
     const finFlutter = Math.sin(swimPhaseRef.current * 0.85);
     if (leftPectoralRef.current) {
       leftPectoralRef.current.rotation.z =
-        -0.38 + finFlutter * 0.16 - bankAngleRef.current * 0.25;
-      leftPectoralRef.current.rotation.y = 0.22 + finFlutter * 0.09;
+        -0.82 + finFlutter * 0.12 - bankAngleRef.current * 0.12;
+      leftPectoralRef.current.rotation.y = 0.14 + finFlutter * 0.05;
     }
     if (rightPectoralRef.current) {
       rightPectoralRef.current.rotation.z =
-        0.38 - finFlutter * 0.16 - bankAngleRef.current * 0.25;
-      rightPectoralRef.current.rotation.y = -0.22 - finFlutter * 0.09;
+        0.82 - finFlutter * 0.12 - bankAngleRef.current * 0.12;
+      rightPectoralRef.current.rotation.y = -0.14 - finFlutter * 0.05;
     }
     if (leftPelvicRef.current) {
       leftPelvicRef.current.rotation.z =
-        -0.45 + Math.cos(swimPhaseRef.current) * 0.14;
+        -0.78 + Math.cos(swimPhaseRef.current) * 0.1;
     }
     if (rightPelvicRef.current) {
       rightPelvicRef.current.rotation.z =
-        0.45 - Math.cos(swimPhaseRef.current) * 0.14;
+        0.78 - Math.cos(swimPhaseRef.current) * 0.1;
     }
     if (dorsalFinRef.current) {
       dorsalFinRef.current.rotation.x =
-        Math.sin(swimPhaseRef.current - 1.1) * 0.2;
+        Math.PI * 0.5 + Math.sin(swimPhaseRef.current - 1.1) * 0.14;
     }
-    const tailSweep = Math.sin(swimPhaseRef.current - 5.4) * 0.48;
-    if (upperTailRef.current) {
-      upperTailRef.current.rotation.z = tailSweep;
-      upperTailRef.current.rotation.y = -0.28 + tailSweep * 0.22;
+    const tailSweep = Math.sin(swimPhaseRef.current - 5.4) * 0.34;
+    if (tailGroupRef.current) {
+      tailGroupRef.current.rotation.z = tailSweep;
     }
-    if (lowerTailRef.current) {
-      lowerTailRef.current.rotation.z = tailSweep * 0.92;
-      lowerTailRef.current.rotation.y = 0.28 + tailSweep * 0.22;
+
+    // Companion Moonstone-Pearl & Sapphire-Blue Koi (runs ONLY when unlocked!)
+    if (companionUnlocked) {
+      const compScale = koiScale * 0.85;
+      const compJointSpacing = 0.175 * compScale;
+
+      // Smoothly glide in from the outer edge on unlock
+      if (!prevCompanionUnlockedRef.current) {
+        prevCompanionUnlockedRef.current = true;
+        const enterX = anchorX + Math.max(viewport.width * 0.56, 3.0);
+        const enterY = anchorY - 0.85;
+        compHeadPosRef.current.set(enterX, enterY, -0.18);
+        compHeadingAngleRef.current = Math.PI * 0.88;
+        compHeadVelRef.current.set(-1.1, 0.35, 0);
+        compBankAngleRef.current = 0;
+        const cBase = compSpineBaseRef.current;
+        const cFinal = compSpineFinalRef.current;
+        for (let i = 0; i < SPINE_JOINTS; i++) {
+          const px = enterX - Math.cos(compHeadingAngleRef.current) * i * compJointSpacing;
+          const py = enterY - Math.sin(compHeadingAngleRef.current) * i * compJointSpacing;
+          cBase[i].set(px, py, -0.18);
+          cFinal[i].set(px, py, -0.18);
+        }
+      }
+
+      materials.compMoonstone.color
+        .copy(dayCompMoonstoneColor)
+        .lerp(nightCompMoonstoneColor, night);
+      materials.compSapphire.color
+        .copy(dayCompSapphireColor)
+        .lerp(nightCompSapphireColor, night);
+      materials.compGlacialFin.color
+        .copy(dayCompFinColor)
+        .lerp(nightCompFinColor, night);
+      materials.compGlacialFin.opacity = THREE.MathUtils.lerp(0.76, 0.68, night);
+
+      // Phase-shifted twin Yin-Yang orbit around the same anchor
+      const compTau = tau + Math.PI * 0.88;
+      compDesiredTarget.set(
+        anchorX + Math.sin(compTau) * (loopRx * 1.06),
+        anchorY + Math.sin(compTau * 2) * (loopRy * 0.62),
+        -Math.cos(compTau) * 0.28 - inMidJourney * 0.18 - 0.1,
+      );
+
+      if (isDarting) {
+        compDesiredTarget.set(
+          dartTargetRef.current.pos.x - 0.42,
+          dartTargetRef.current.pos.y - 0.28,
+          -0.12,
+        );
+      } else if (pointerActiveRef.current && !isMobile) {
+        const distToPtr = compHeadPosRef.current.distanceTo(pointerWorldRef.current);
+        if (distToPtr < 2.8) {
+          const curiosity = (1 - distToPtr / 2.8) * 0.45;
+          compDesiredTarget.lerp(pointerWorldRef.current, curiosity);
+        }
+      }
+
+      // Gentle personal-space separation so the two Koi dance around each other without clipping
+      sepVec.subVectors(compHeadPosRef.current, headPos);
+      const sepDist = sepVec.length();
+      if (sepDist < 0.9 && sepDist > 1e-4) {
+        sepVec.divideScalar(sepDist);
+        compDesiredTarget.addScaledVector(sepVec, (0.9 - sepDist) * 1.15);
+      }
+
+      const compHeadPos = compHeadPosRef.current;
+      steerVec.subVectors(compDesiredTarget, compHeadPos);
+      const compDist = steerVec.length();
+
+      const compTargetHeading = Math.atan2(steerVec.y, steerVec.x);
+      let compAngleDiff = compTargetHeading - compHeadingAngleRef.current;
+      while (compAngleDiff > Math.PI) compAngleDiff -= Math.PI * 2;
+      while (compAngleDiff < -Math.PI) compAngleDiff += Math.PI * 2;
+
+      const compTurnResp = isDarting ? 4.4 : 2.8;
+      const compMaxTurn = (isDarting ? 4.0 : 2.6) * dt;
+      const compTurnDelta = THREE.MathUtils.clamp(
+        compAngleDiff * compTurnResp * dt,
+        -compMaxTurn,
+        compMaxTurn,
+      );
+      compHeadingAngleRef.current += compTurnDelta;
+      const compTurnRate = compTurnDelta / Math.max(dt, 1e-4);
+
+      const compDesiredBank = THREE.MathUtils.clamp(-compTurnRate * 0.16, -0.32, 0.32);
+      compBankAngleRef.current +=
+        (compDesiredBank - compBankAngleRef.current) * (1 - Math.exp(-dt * 5.0));
+
+      const compCruise = isMobile ? 1.0 : 1.32;
+      const compDartBoost = isDarting
+        ? THREE.MathUtils.clamp(compDist * 1.25, 0.35, 2.1)
+        : 0;
+      const compTargetSpeed =
+        (compCruise + compDartBoost + scrollBoost) *
+        THREE.MathUtils.clamp(0.48 + compDist * 0.55, 0.55, 1.85);
+
+      const compCurrSpeed = compHeadVelRef.current.length();
+      const compNextSpeed =
+        compCurrSpeed + (compTargetSpeed - compCurrSpeed) * (1 - Math.exp(-dt * 4.5));
+
+      compHeadVelRef.current.set(
+        Math.cos(compHeadingAngleRef.current) * compNextSpeed,
+        Math.sin(compHeadingAngleRef.current) * compNextSpeed,
+        steerVec.z * 1.8,
+      );
+      compHeadPos.addScaledVector(compHeadVelRef.current, dt);
+      compHeadPos.z = THREE.MathUtils.clamp(compHeadPos.z, -1.05, 0.45);
+
+      compSwimPhaseRef.current += dt * (3.7 + compNextSpeed * 2.4);
+
+      // Moonlit Ice-Blue travelling core line pulse
+      let compHeadPulse = 1;
+      let compMidPulse = 1;
+      for (let i = 0; i < BODY_SEGMENTS; i++) {
+        const wave = 0.5 + 0.5 * Math.sin(t * 3.3 - i * 0.58 + 1.4);
+        const sharpPulse = Math.pow(wave, 1.8);
+        if (i === 1) compHeadPulse = 0.75 + sharpPulse * 0.75;
+        if (i === 5) compMidPulse = 0.75 + sharpPulse * 0.75;
+
+        const mat = materials.compCoreSegments[i];
+        mat.emissive
+          .copy(dayCompCoreEmissive)
+          .lerp(nightCompCoreEmissive, night)
+          .lerp(nightCompCorePulsePeak, night * sharpPulse * 0.65);
+        mat.emissiveIntensity =
+          THREE.MathUtils.lerp(0.7, 2.6 + sharpPulse * 2.1, night) * dartGlowBoost;
+      }
+
+      const cBase = compSpineBaseRef.current;
+      const cFinal = compSpineFinalRef.current;
+      cBase[0].copy(compHeadPos);
+      cFinal[0].copy(compHeadPos);
+
+      for (let i = 1; i < SPINE_JOINTS; i++) {
+        dirVec.subVectors(cBase[i], cBase[i - 1]);
+        const len = dirVec.length();
+        if (len < 1e-4) {
+          dirVec.set(
+            -Math.cos(compHeadingAngleRef.current),
+            -Math.sin(compHeadingAngleRef.current),
+            0,
+          );
+        } else {
+          dirVec.divideScalar(len);
+        }
+        cBase[i].copy(cBase[i - 1]).addScaledVector(dirVec, compJointSpacing);
+
+        const tNorm = i / (SPINE_JOINTS - 1);
+        const waveAmp =
+          (0.032 + Math.pow(tNorm, 1.55) * 0.24) *
+          compScale *
+          (0.88 + Math.min(compNextSpeed, 2.5) * 0.22);
+        const waveOffset = Math.sin(compSwimPhaseRef.current - i * 0.56) * waveAmp;
+
+        perpVec.set(-dirVec.y, dirVec.x, 0).normalize();
+        cFinal[i].copy(cBase[i]).addScaledVector(perpVec, waveOffset);
+
+        dirVec.subVectors(cFinal[i], cFinal[i - 1]);
+        const finalLen = dirVec.length();
+        if (finalLen > 1e-4) {
+          cFinal[i]
+            .copy(cFinal[i - 1])
+            .addScaledVector(dirVec.divideScalar(finalLen), compJointSpacing);
+        }
+      }
+
+      if (compLightHeadRef.current) {
+        compLightHeadRef.current.position.copy(cFinal[1]);
+        compLightHeadRef.current.position.z += 0.1;
+        compLightHeadRef.current.intensity = night * 2.0 * compHeadPulse * dartGlowBoost;
+      }
+      if (compLightMidRef.current) {
+        compLightMidRef.current.position.copy(cFinal[5]);
+        compLightMidRef.current.position.z += 0.09;
+        compLightMidRef.current.intensity = night * 1.75 * compMidPulse * dartGlowBoost;
+      }
+
+      const compTailTip = cFinal[SPINE_JOINTS - 1];
+      if (compTailTip.distanceTo(compLastWakePosRef.current) > 0.86) {
+        compLastWakePosRef.current.copy(compTailTip);
+        const idx = nextTrailRippleIdxRef.current;
+        nextTrailRippleIdxRef.current = (idx + 1) % MAX_TRAIL_RIPPLES;
+        const wake = trailRipplesRef.current[idx];
+        wake.active = true;
+        wake.origin.copy(compTailTip);
+        wake.origin.z = compTailTip.z - 0.04;
+        wake.age = 0;
+        wake.duration = 1.2;
+        wake.isWake = false;
+      }
+
+      for (let i = 0; i < BODY_SEGMENTS; i++) {
+        const segGroup = compSegmentRefs.current[i];
+        if (!segGroup) continue;
+
+        const front = cFinal[i];
+        const back = cFinal[i + 1];
+        dirVec.subVectors(front, back).normalize();
+
+        perpVec.crossVectors(upVec, dirVec);
+        if (perpVec.lengthSq() < 1e-5) perpVec.set(0, 1, 0);
+        perpVec.normalize();
+        realUpVec.crossVectors(dirVec, perpVec).normalize();
+
+        lookMat.makeBasis(dirVec, perpVec, realUpVec);
+        segQuat.setFromRotationMatrix(lookMat);
+
+        const localBank = compBankAngleRef.current * (1 - i * 0.05);
+        rollQuat.setFromAxisAngle(forwardAxis, localBank);
+        segQuat.multiply(rollQuat);
+
+        segGroup.position.lerpVectors(front, back, 0.5);
+        segGroup.quaternion.copy(segQuat);
+        segGroup.scale.setScalar(compScale);
+      }
+
+      const compFinFlutter = Math.sin(compSwimPhaseRef.current * 0.85);
+      if (compLeftPectoralRef.current) {
+        compLeftPectoralRef.current.rotation.z =
+          -0.82 + compFinFlutter * 0.12 - compBankAngleRef.current * 0.12;
+        compLeftPectoralRef.current.rotation.y = 0.14 + compFinFlutter * 0.05;
+      }
+      if (compRightPectoralRef.current) {
+        compRightPectoralRef.current.rotation.z =
+          0.82 - compFinFlutter * 0.12 - compBankAngleRef.current * 0.12;
+        compRightPectoralRef.current.rotation.y = -0.14 - compFinFlutter * 0.05;
+      }
+      if (compLeftPelvicRef.current) {
+        compLeftPelvicRef.current.rotation.z =
+          -0.78 + Math.cos(compSwimPhaseRef.current) * 0.1;
+      }
+      if (compRightPelvicRef.current) {
+        compRightPelvicRef.current.rotation.z =
+          0.78 - Math.cos(compSwimPhaseRef.current) * 0.1;
+      }
+      if (compDorsalFinRef.current) {
+        compDorsalFinRef.current.rotation.x =
+          Math.PI * 0.5 + Math.sin(compSwimPhaseRef.current - 1.1) * 0.14;
+      }
+      const compTailSweep = Math.sin(compSwimPhaseRef.current - 5.4) * 0.34;
+      if (compTailGroupRef.current) {
+        compTailGroupRef.current.rotation.z = compTailSweep;
+      }
+    } else if (prevCompanionUnlockedRef.current) {
+      prevCompanionUnlockedRef.current = false;
     }
 
     const useAdditive = night > 0.45;
@@ -886,7 +1225,7 @@ export function KoiScene({
                     geometry={geometries.pectoralFin}
                     material={materials.translucentSilverFin}
                     position={[0.04, prof.width * 0.46, -0.04]}
-                    rotation={[0.15, 0.2, -0.38]}
+                    rotation={[0.12, 0.14, -0.82]}
                     scale={[-1, 1, 1]}
                   />
                   <mesh
@@ -894,7 +1233,7 @@ export function KoiScene({
                     geometry={geometries.pectoralFin}
                     material={materials.translucentSilverFin}
                     position={[0.04, -prof.width * 0.46, -0.04]}
-                    rotation={[-0.15, -0.2, 0.38]}
+                    rotation={[-0.12, -0.14, 0.82]}
                     scale={[-1, -1, 1]}
                   />
                 </>
@@ -905,8 +1244,9 @@ export function KoiScene({
                   ref={dorsalFinRef}
                   geometry={geometries.dorsalFin}
                   material={materials.translucentSilverFin}
-                  position={[-0.04, 0, prof.height * 0.5]}
-                  rotation={[Math.PI * 0.5, 0, Math.PI]}
+                  position={[-0.04, 0, prof.height * 0.48]}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                  scale={[-1, -1, 1]}
                 />
               )}
 
@@ -917,7 +1257,7 @@ export function KoiScene({
                     geometry={geometries.pelvicFin}
                     material={materials.translucentSilverFin}
                     position={[0, prof.width * 0.44, -0.05]}
-                    rotation={[0.1, 0.18, -0.45]}
+                    rotation={[0.08, 0.12, -0.78]}
                     scale={[-1, 1, 1]}
                   />
                   <mesh
@@ -925,27 +1265,25 @@ export function KoiScene({
                     geometry={geometries.pelvicFin}
                     material={materials.translucentSilverFin}
                     position={[0, -prof.width * 0.44, -0.05]}
-                    rotation={[-0.1, -0.18, 0.45]}
+                    rotation={[-0.08, -0.12, 0.78]}
                     scale={[-1, -1, 1]}
                   />
                 </>
               )}
 
               {idx === BODY_SEGMENTS - 1 && (
-                <group position={[-prof.length * 0.45, 0, 0]}>
+                <group ref={tailGroupRef} position={[-prof.length * 0.45, 0, 0]}>
                   <mesh
-                    ref={upperTailRef}
                     geometry={geometries.caudalBlade}
                     material={materials.translucentSilverFin}
-                    rotation={[0.18, -0.2, 0.24]}
+                    rotation={[0.38, 0, -0.18]}
                     scale={[-1, 1, 1]}
                   />
                   <mesh
-                    ref={lowerTailRef}
                     geometry={geometries.caudalBlade}
                     material={materials.translucentSilverFin}
-                    rotation={[-0.18, 0.2, -0.24]}
-                    scale={[-0.92, -0.95, 1]}
+                    rotation={[-0.38, 0, 0.18]}
+                    scale={[-0.94, -0.94, 1]}
                   />
                 </group>
               )}
@@ -953,6 +1291,165 @@ export function KoiScene({
           );
         })}
       </group>
+
+      {/* Companion Moonstone-Pearl & Sapphire-Blue Koi (Secret 5-Tap Easter Egg) */}
+      {companionUnlocked && (
+        <>
+          <pointLight
+            ref={compLightHeadRef}
+            color="#38bdf8"
+            intensity={0}
+            distance={2.1}
+            decay={2.0}
+          />
+          <pointLight
+            ref={compLightMidRef}
+            color="#7dd3fc"
+            intensity={0}
+            distance={2.0}
+            decay={2.0}
+          />
+
+          <group>
+            {segmentProfiles.map((prof, idx) => {
+              const armorMaterial =
+                prof.metal === "titanium"
+                  ? materials.compMoonstone
+                  : materials.compSapphire;
+              const halfW = prof.width * 0.44;
+              const channelOffset = prof.width * 0.265;
+
+              return (
+                <group
+                  key={`comp-${idx}`}
+                  ref={(el) => {
+                    compSegmentRefs.current[idx] = el;
+                  }}
+                >
+                  <mesh
+                    geometry={geometries.unitSegment}
+                    material={armorMaterial}
+                    position={[0, channelOffset, 0]}
+                    scale={[prof.length, halfW, prof.height]}
+                    castShadow
+                    receiveShadow
+                  />
+                  <mesh
+                    geometry={geometries.unitSegment}
+                    material={armorMaterial}
+                    position={[0, -channelOffset, 0]}
+                    scale={[prof.length, halfW, prof.height]}
+                    castShadow
+                    receiveShadow
+                  />
+
+                  {/* Central Moonlit Ice-Blue Core Spine Filament */}
+                  <mesh
+                    geometry={geometries.unitSegment}
+                    material={materials.compCoreSegments[idx]}
+                    position={[0, 0, 0]}
+                    scale={[prof.length * 1.24, prof.width * 0.14, prof.height * 1.08]}
+                  />
+
+                  {idx === 0 && (
+                    <>
+                      <mesh
+                        geometry={geometries.headCap}
+                        material={materials.compMoonstone}
+                        position={[prof.length * 0.32, 0, 0]}
+                        castShadow
+                        receiveShadow
+                      />
+                      <mesh
+                        geometry={geometries.unitSegment}
+                        material={materials.compCoreSegments[0]}
+                        position={[prof.length * 0.16, prof.width * 0.48, 0.025]}
+                        scale={[0.085, 0.02, 0.024]}
+                      />
+                      <mesh
+                        geometry={geometries.unitSegment}
+                        material={materials.compCoreSegments[0]}
+                        position={[prof.length * 0.16, -prof.width * 0.48, 0.025]}
+                        scale={[0.085, 0.02, 0.024]}
+                      />
+                    </>
+                  )}
+
+                  {idx === 1 && (
+                    <>
+                      <mesh
+                        ref={compLeftPectoralRef}
+                        geometry={geometries.pectoralFin}
+                        material={materials.compGlacialFin}
+                        position={[0.04, prof.width * 0.46, -0.04]}
+                        rotation={[0.12, 0.14, -0.82]}
+                        scale={[-1, 1, 1]}
+                      />
+                      <mesh
+                        ref={compRightPectoralRef}
+                        geometry={geometries.pectoralFin}
+                        material={materials.compGlacialFin}
+                        position={[0.04, -prof.width * 0.46, -0.04]}
+                        rotation={[-0.12, -0.14, 0.82]}
+                        scale={[-1, -1, 1]}
+                      />
+                    </>
+                  )}
+
+                  {idx === 3 && (
+                    <mesh
+                      ref={compDorsalFinRef}
+                      geometry={geometries.dorsalFin}
+                      material={materials.compGlacialFin}
+                      position={[-0.04, 0, prof.height * 0.48]}
+                      rotation={[Math.PI * 0.5, 0, 0]}
+                      scale={[-1, -1, 1]}
+                    />
+                  )}
+
+                  {idx === 5 && (
+                    <>
+                      <mesh
+                        ref={compLeftPelvicRef}
+                        geometry={geometries.pelvicFin}
+                        material={materials.compGlacialFin}
+                        position={[0, prof.width * 0.44, -0.05]}
+                        rotation={[0.08, 0.12, -0.78]}
+                        scale={[-1, 1, 1]}
+                      />
+                      <mesh
+                        ref={compRightPelvicRef}
+                        geometry={geometries.pelvicFin}
+                        material={materials.compGlacialFin}
+                        position={[0, -prof.width * 0.44, -0.05]}
+                        rotation={[-0.08, -0.12, 0.78]}
+                        scale={[-1, -1, 1]}
+                      />
+                    </>
+                  )}
+
+                  {idx === BODY_SEGMENTS - 1 && (
+                    <group ref={compTailGroupRef} position={[-prof.length * 0.45, 0, 0]}>
+                      <mesh
+                        geometry={geometries.caudalBlade}
+                        material={materials.compGlacialFin}
+                        rotation={[0.38, 0, -0.18]}
+                        scale={[-1, 1, 1]}
+                      />
+                      <mesh
+                        geometry={geometries.caudalBlade}
+                        material={materials.compGlacialFin}
+                        rotation={[-0.38, 0, 0.18]}
+                        scale={[-0.94, -0.94, 1]}
+                      />
+                    </group>
+                  )}
+                </group>
+              );
+            })}
+          </group>
+        </>
+      )}
 
       {/* Subtle Water-Ripple Rings */}
       <group>

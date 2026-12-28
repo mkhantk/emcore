@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { SITE_PROFILE } from "@/data/portfolio";
 
@@ -14,18 +14,39 @@ const NAV_LINKS = [
 interface HeaderProps {
   isDark: boolean;
   onToggleTheme: () => void;
+  onSecretTrigger: () => void;
 }
 
-export function Header({ isDark, onToggleTheme }: HeaderProps) {
+export function Header({
+  isDark,
+  onToggleTheme,
+  onSecretTrigger,
+}: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const tapTimestampsRef = useRef<number[]>([]);
+
+  const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const now = performance.now();
+    // Keep taps within a rolling 2.2-second window; 5 quick taps opens the secret prompt
+    const recent = tapTimestampsRef.current.filter((ts) => now - ts < 2200);
+    recent.push(now);
+    tapTimestampsRef.current = recent;
+
+    if (recent.length >= 5) {
+      e.preventDefault();
+      tapTimestampsRef.current = [];
+      onSecretTrigger();
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 bg-[var(--bg-header)] backdrop-blur-md hairline-b transition-colors duration-500">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4 sm:px-10">
         <a
           href="#top"
+          onClick={handleBrandClick}
           aria-label="Min Khant Kyaw — Home"
-          className="font-display group inline-flex items-baseline text-xl font-extrabold tracking-[-0.04em] text-[var(--ink-primary)] focus:outline-none"
+          className="font-display group inline-flex select-none items-baseline text-xl font-extrabold tracking-[-0.04em] text-[var(--ink-primary)] focus:outline-none"
         >
           <span>{SITE_PROFILE.brand}</span>
           <span className="text-[var(--accent-emerald)] transition-transform duration-300 group-hover:scale-125">

@@ -9,6 +9,7 @@ import { CAPABILITY_GROUPS, EXPERIENCE, SITE_PROFILE } from "@/data/portfolio";
 import { Header } from "./Header";
 import { Preloader } from "./Preloader";
 import { QaCraftBand } from "./QaCraftBand";
+import { SecretKoiModal } from "./SecretKoiModal";
 import { SelectedWork } from "./SelectedWork";
 import { SmoothScrollProvider } from "./SmoothScrollProvider";
 
@@ -34,8 +35,10 @@ export function PortfolioExperience() {
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [secretModalOpen, setSecretModalOpen] = useState(false);
+  const [companionUnlocked, setCompanionUnlocked] = useState(false);
 
-  // Sync saved theme preference on mount (defaults to crisp light gallery mode)
+  // Sync saved theme preference & session companion unlock on mount
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("emcore-theme");
@@ -45,8 +48,29 @@ export function PortfolioExperience() {
       } else {
         document.documentElement.dataset.theme = "light";
       }
+      if (window.sessionStorage.getItem("mk-twin-koi") === "1") {
+        setCompanionUnlocked(true);
+      }
     } catch {
       document.documentElement.dataset.theme = "light";
+    }
+  }, []);
+
+  const handleUnlockCompanion = useCallback(() => {
+    setCompanionUnlocked(true);
+    try {
+      window.sessionStorage.setItem("mk-twin-koi", "1");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleResetCompanion = useCallback(() => {
+    setCompanionUnlocked(false);
+    try {
+      window.sessionStorage.removeItem("mk-twin-koi");
+    } catch {
+      // Ignore storage errors
     }
   }, []);
 
@@ -165,13 +189,26 @@ export function PortfolioExperience() {
       {/* Continuous Scroll-Responsive Sculptural Silver-Obsidian Koi 3D Scene */}
       <CubeStrandCanvas
         isDark={isDark}
+        companionUnlocked={companionUnlocked}
         scrollProgressRef={scrollProgressRef}
         scrollVelocityRef={scrollVelocityRef}
         onReady={handleSceneReady}
       />
 
+      <SecretKoiModal
+        open={secretModalOpen}
+        unlocked={companionUnlocked}
+        onClose={() => setSecretModalOpen(false)}
+        onUnlock={handleUnlockCompanion}
+        onReset={handleResetCompanion}
+      />
+
       <div id="top" ref={pageRef} className="relative min-h-screen">
-        <Header isDark={isDark} onToggleTheme={handleToggleTheme} />
+        <Header
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
+          onSecretTrigger={() => setSecretModalOpen(true)}
+        />
 
         <main>
           {/* HERO SECTION */}

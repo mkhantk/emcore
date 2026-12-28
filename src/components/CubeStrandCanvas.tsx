@@ -13,6 +13,7 @@ import { KoiScene } from "./scenes/KoiScene";
 
 interface CubeStrandCanvasProps {
   isDark?: boolean;
+  companionUnlocked?: boolean;
   scrollProgressRef: React.MutableRefObject<number>;
   scrollVelocityRef: React.MutableRefObject<number>;
   onReady: () => void;
@@ -101,6 +102,7 @@ class CanvasErrorBoundary extends Component<
 
 export function CubeStrandCanvas({
   isDark = false,
+  companionUnlocked = false,
   scrollProgressRef,
   scrollVelocityRef,
   onReady,
@@ -156,6 +158,7 @@ export function CubeStrandCanvas({
           />
           <KoiScene
             isDark={isDark}
+            companionUnlocked={companionUnlocked}
             scrollProgressRef={scrollProgressRef}
             scrollVelocityRef={scrollVelocityRef}
             onFirstFrame={onReady}
