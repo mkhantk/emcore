@@ -1,20 +1,22 @@
-# emcore.top — Portfolio v2
+# emcore.top
 
-Portfolio of **Min Khant Kyaw** — Developer & QA Engineer.
+Personal portfolio of **Min Khant Kyaw** — Developer & QA Engineer.
 
-## Design & Architecture
+## Architecture
 
-- **Palette:** Cool Paper (`#F3F5F4`), Deep Obsidian (`#0E1110`), Cool Slate (`#5F6B66`), and Refined Emerald (`#059669`).
-- **3D & Motion:** Sculptural articulated **Silver-Obsidian Koi** (`Metal → Water` + bioluminescent `Emerald` spine in React Three Fiber) swimming a scroll-choreographed `∞` figure-8 flow with interactive cursor tracking and click water-ripple rings, powered by `Lenis` + `GSAP ScrollTrigger`.
-- **Real Preloader:** Waits for document readiness, web fonts, and first WebGL frame before lifting the editorial curtain.
-- **Quality Engineering:** Strict TypeScript, ESLint, Playwright E2E tests (Desktop & Mobile), and GitHub Actions CI.
+- **Framework:** Next.js (App Router), React, TypeScript, Tailwind CSS v4.
+- **3D & Motion:** Interactive articulated 3D Koi canvas (React Three Fiber / Three.js) with scroll choreography, cursor steering, and click water-ripple physics, paired with `Lenis` smooth scrolling and `GSAP ScrollTrigger`.
+- **Theming:** Light architectural stone default + Night-Water dark mode with persisted preference and dynamic 3D lighting.
+- **Preloader:** Waits for document load, web fonts, and initial WebGL readiness with a guaranteed fallback ceiling.
+- **Automated QA & CI:** Strict TypeScript, ESLint, Desktop + Mobile Playwright E2E suite (`tests/portfolio.spec.ts`), and GitHub Actions CI publishing live HTML test reports to GitHub Pages.
 
 ## Scripts
 
 ```bash
-npm run dev        # Start local dev server (http://localhost:3000)
-npm run typecheck  # Strict TypeScript verification
-npm run lint       # ESLint check
-npm run build      # Production build
-npm run test:e2e   # Run Playwright E2E suite
+npm run dev         # Start local dev server (http://localhost:3000)
+npm run typecheck   # Strict TypeScript verification
+npm run lint        # ESLint check
+npm run build       # Production build
+npm run test:e2e    # Run Desktop & Mobile Playwright E2E suite
+npm run test:report # Open the local Playwright HTML report
 ```
