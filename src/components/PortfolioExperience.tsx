@@ -32,6 +32,7 @@ export function PortfolioExperience() {
   const scrollProgressRef = useRef(0);
   const scrollVelocityRef = useRef(0);
   const pageRef = useRef<HTMLDivElement>(null);
+  const approachCursorRef = useRef<HTMLSpanElement>(null);
   const [sceneReady, setSceneReady] = useState(false);
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -180,24 +181,56 @@ export function PortfolioExperience() {
         clearProps: "transform,opacity",
       });
 
-      // Scroll-scrubbed living ink illumination across the 01 / Approach statement
+      // Scroll-scrubbed living ink illumination + gliding playing cursor across 01 / Approach
       const approachWords = gsap.utils.toArray<HTMLElement>(".approach-word");
+      const cursorEl = approachCursorRef.current;
       if (approachWords.length > 0) {
-        gsap.fromTo(
-          approachWords,
-          { opacity: 0.28 },
-          {
-            opacity: 1,
-            stagger: 0.06,
-            ease: "none",
-            scrollTrigger: {
-              trigger: "#approach-statement",
-              start: "top 84%",
-              end: "bottom 52%",
-              scrub: 0.45,
-            },
-          },
-        );
+        const updateApproachPlayhead = (progress: number) => {
+          const total = approachWords.length;
+          const clamped = Math.max(0, Math.min(1, progress));
+
+          for (let i = 0; i < total; i++) {
+            const w = approachWords[i];
+            const start = i / total;
+            const end = (i + 1) / total;
+            const local = Math.max(0, Math.min(1, (clamped - start) / (end - start)));
+            w.style.opacity = String(0.2 + local * 0.8);
+          }
+
+          if (cursorEl) {
+            if (clamped <= 0.005) {
+              const first = approachWords[0];
+              cursorEl.style.opacity = "0.9";
+              cursorEl.style.height = `${Math.max(18, first.offsetHeight - 6)}px`;
+              cursorEl.style.transform = `translate3d(${Math.max(0, first.offsetLeft - 4)}px, ${first.offsetTop + 3}px, 0)`;
+              cursorEl.classList.add("animate-terminal-blink");
+            } else {
+              const activeIdx = Math.min(total - 1, Math.floor(clamped * total));
+              const activeWord = approachWords[activeIdx];
+              const x = activeWord.offsetLeft + activeWord.offsetWidth + 2;
+              const y = activeWord.offsetTop + 3;
+              cursorEl.style.opacity = "1";
+              cursorEl.style.height = `${Math.max(18, activeWord.offsetHeight - 6)}px`;
+              cursorEl.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+              if (clamped >= 0.99) {
+                cursorEl.classList.add("animate-terminal-blink");
+              } else {
+                cursorEl.classList.remove("animate-terminal-blink");
+              }
+            }
+          }
+        };
+
+        updateApproachPlayhead(0);
+
+        ScrollTrigger.create({
+          trigger: "#approach-statement",
+          start: "top 82%",
+          end: "bottom 48%",
+          scrub: 0.35,
+          onUpdate: (self) => updateApproachPlayhead(self.progress),
+          onRefresh: (self) => updateApproachPlayhead(self.progress),
+        });
       }
 
       gsap.utils.toArray<HTMLElement>(".reveal-up").forEach((el) => {
@@ -419,8 +452,14 @@ export function PortfolioExperience() {
               >
                 <p
                   id="approach-statement"
-                  className="font-display text-xl font-bold leading-[1.35] tracking-[-0.025em] text-[var(--ink-primary)] sm:text-2xl lg:text-[1.95rem]"
+                  className="font-display relative text-xl font-bold leading-[1.35] tracking-[-0.025em] text-[var(--ink-primary)] sm:text-2xl lg:text-[1.95rem]"
                 >
+                  <span
+                    ref={approachCursorRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-0 w-[2.5px] rounded-full bg-[var(--accent-emerald)] shadow-[0_0_12px_var(--accent-emerald-bright)] transition-[transform,opacity] duration-100 ease-out will-change-transform"
+                    style={{ opacity: 0, height: 24 }}
+                  />
                   {SITE_PROFILE.approachStatement.split(" ").map((word, idx) => {
                     const isAccent = SERIF_ACCENT_WORDS.has(
                       word.toLowerCase(),
