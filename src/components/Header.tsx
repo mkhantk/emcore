@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, Moon, ScanLine, Sun, X } from "lucide-react";
 import { SITE_PROFILE } from "@/data/portfolio";
 
 const NAV_LINKS = [
@@ -13,13 +13,17 @@ const NAV_LINKS = [
 
 interface HeaderProps {
   isDark: boolean;
-  onToggleTheme: () => void;
+  qaXray: boolean;
+  onToggleTheme: (origin?: { x: number; y: number }) => void;
+  onToggleQaXray: () => void;
   onSecretTrigger: () => void;
 }
 
 export function Header({
   isDark,
+  qaXray,
   onToggleTheme,
+  onToggleQaXray,
   onSecretTrigger,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,6 +56,14 @@ export function Header({
       window.removeEventListener("resize", onScroll);
     };
   }, []);
+
+  const handleThemeButtonClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    onToggleTheme({
+      x: rect.left + rect.width * 0.5,
+      y: rect.top + rect.height * 0.5,
+    });
+  };
 
   const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const now = performance.now();
@@ -98,7 +110,22 @@ export function Header({
 
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={onToggleQaXray}
+            aria-pressed={qaXray}
+            aria-label={qaXray ? "Disable QA X-Ray overlay" : "Enable QA X-Ray overlay"}
+            title={qaXray ? "Disable QA X-Ray overlay" : "Enable QA X-Ray overlay"}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full hairline-all transition-all ${
+              qaXray
+                ? "border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]"
+                : "bg-[var(--bg-surface)]/70 text-[var(--ink-primary)] hover:border-[var(--accent-emerald)] hover:text-[var(--accent-emerald)]"
+            }`}
+          >
+            <ScanLine className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleThemeButtonClick}
             aria-label={isDark ? "Switch to light mode" : "Switch to night water mode"}
             title={isDark ? "Switch to light mode" : "Switch to night water mode"}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full hairline-all bg-[var(--bg-surface)]/70 text-[var(--ink-primary)] transition-all hover:border-[var(--accent-emerald)] hover:text-[var(--accent-emerald)]"
@@ -121,7 +148,22 @@ export function Header({
         <div className="flex items-center gap-2 md:hidden">
           <button
             type="button"
-            onClick={onToggleTheme}
+            onClick={onToggleQaXray}
+            aria-pressed={qaXray}
+            aria-label={qaXray ? "Disable QA X-Ray overlay" : "Enable QA X-Ray overlay"}
+            title={qaXray ? "Disable QA X-Ray overlay" : "Enable QA X-Ray overlay"}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full hairline-all transition-all ${
+              qaXray
+                ? "border-[var(--accent-emerald)] bg-[var(--accent-emerald-soft)] text-[var(--accent-emerald)]"
+                : "bg-[var(--bg-surface)]/70 text-[var(--ink-primary)] hover:border-[var(--accent-emerald)] hover:text-[var(--accent-emerald)]"
+            }`}
+          >
+            <ScanLine className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleThemeButtonClick}
             aria-label={isDark ? "Switch to light mode" : "Switch to night water mode"}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full hairline-all text-[var(--ink-primary)]"
           >

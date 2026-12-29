@@ -1,12 +1,115 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Play,
+  ScanLine,
+  X,
+} from "lucide-react";
 import { QA_PIPELINE, SITE_PROFILE } from "@/data/portfolio";
 
-export function QaCraftBand() {
+interface SelfCheckResult {
+  id: string;
+  label: string;
+  detail: string;
+  passed: boolean;
+}
+
+interface QaCraftBandProps {
+  qaXray: boolean;
+  onToggleQaXray: () => void;
+}
+
+function executeLiveDomChecks(): SelfCheckResult[] {
+  const hasHeader = Boolean(document.querySelector("header"));
+  const hasMain = Boolean(document.querySelector("main"));
+  const hasFooter = Boolean(document.querySelector("footer"));
+  const h1Count = document.querySelectorAll("h1").length;
+  const landmarksOk = hasHeader && hasMain && hasFooter && h1Count === 1;
+
+  const anchors = Array.from(document.querySelectorAll("a[href]"));
+  const badExternal = anchors.filter((a) => {
+    const target = a.getAttribute("target");
+    const rel = a.getAttribute("rel") ?? "";
+    return target === "_blank" && !rel.includes("noopener");
+  });
+  const linksOk = anchors.length > 0 && badExternal.length === 0;
+
+  const canvas = document.querySelector("canvas");
+  const rect = canvas?.getBoundingClientRect();
+  const webglOk = Boolean(rect && rect.width > 0 && rect.height > 0);
+
+  const buttons = Array.from(document.querySelectorAll("button"));
+  const unlabeledButtons = buttons.filter(
+    (b) => !b.textContent?.trim() && !b.getAttribute("aria-label"),
+  );
+  const theme = document.documentElement.dataset.theme ?? "light";
+  const a11yOk = unlabeledButtons.length === 0;
+
+  const projectCards = document.querySelectorAll(
+    '[data-testid^="project-card-"]',
+  ).length;
+  const projectsOk = projectCards >= 1;
+
+  const overflowPx = Math.max(
+    0,
+    Math.round(document.documentElement.scrollWidth - window.innerWidth),
+  );
+  const layoutOk = overflowPx <= 1;
+
+  return [
+    {
+      id: "landmarks",
+      label: "DOM Landmarks & Heading",
+      detail: `header/main/footer present · h1=${h1Count}`,
+      passed: landmarksOk,
+    },
+    {
+      id: "links",
+      label: "Link Security & Hrefs",
+      detail: `${anchors.length} links checked · ${badExternal.length} unsafe target`,
+      passed: linksOk,
+    },
+    {
+      id: "webgl",
+      label: "3D Koi WebGL Canvas",
+      detail: webglOk
+        ? `mounted (${Math.round(rect!.width)}×${Math.round(rect!.height)}px)`
+        : "fallback mode",
+      passed: webglOk,
+    },
+    {
+      id: "a11y",
+      label: "Accessibility & Theme State",
+      detail: `${unlabeledButtons.length} unlabeled controls · theme=${theme}`,
+      passed: a11yOk,
+    },
+    {
+      id: "projects",
+      label: "Project Index Integrity",
+      detail: `${projectCards} active project rows verified`,
+      passed: projectsOk,
+    },
+    {
+      id: "overflow",
+      label: "Responsive Layout Overflow",
+      detail: `horizontal overflow = ${overflowPx}px`,
+      passed: layoutOk,
+    },
+  ];
+}
+
+export function QaCraftBand({ qaXray, onToggleQaXray }: QaCraftBandProps) {
   const [activeStageId, setActiveStageId] = useState(QA_PIPELINE[2].id);
   const [autoCycle, setAutoCycle] = useState(true);
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [checkRunning, setCheckRunning] = useState(false);
+  const [visibleChecks, setVisibleChecks] = useState<SelfCheckResult[]>([]);
+  const [checkDurationMs, setCheckDurationMs] = useState(0);
+  const runTimersRef = useRef<number[]>([]);
 
   const activeIndex = Math.max(
     0,
@@ -36,6 +139,36 @@ export function QaCraftBand() {
     return () => window.clearInterval(timer);
   }, [autoCycle]);
 
+  useEffect(() => {
+    return () => {
+      runTimersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  const handleRunLiveChecks = () => {
+    runTimersRef.current.forEach((id) => window.clearTimeout(id));
+    runTimersRef.current = [];
+
+    const started = performance.now();
+    const results = executeLiveDomChecks();
+    const elapsed = Math.max(1, Math.round(performance.now() - started));
+
+    setCheckOpen(true);
+    setCheckRunning(true);
+    setVisibleChecks([]);
+    setCheckDurationMs(elapsed);
+
+    results.forEach((item, idx) => {
+      const id = window.setTimeout(() => {
+        setVisibleChecks((prev) => [...prev, item]);
+        if (idx === results.length - 1) {
+          setCheckRunning(false);
+        }
+      }, (idx + 1) * 110);
+      runTimersRef.current.push(id);
+    });
+  };
+
   const handleSelectStage = (id: string) => {
     setAutoCycle(false);
     setActiveStageId(id);
@@ -54,6 +187,7 @@ export function QaCraftBand() {
   return (
     <section
       id="qa-craft"
+      data-qa-badge="02/qa-craft · ci-verified"
       className="relative z-20 border-y border-[var(--border-dark)] bg-[var(--bg-qa-band)] py-24 text-[var(--ink-on-dark)] backdrop-blur-sm transition-colors duration-500 sm:py-32"
     >
       <div className="mx-auto max-w-6xl px-6 sm:px-10">
@@ -164,16 +298,100 @@ export function QaCraftBand() {
               {activeStage.detail}
             </p>
           </div>
-          <a
-            href={SITE_PROFILE.testReportUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#eef4f6] px-5 py-2.5 text-xs font-medium text-[#070c10] transition-colors hover:bg-[var(--accent-emerald-bright)] hover:text-[#070c10]"
-          >
-            Inspect Live Test Report
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleRunLiveChecks}
+              disabled={checkRunning}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-emerald-bright)]/45 bg-[var(--accent-emerald)]/15 px-4 py-2.5 font-mono text-xs font-medium text-[var(--accent-emerald-bright)] transition-colors hover:bg-[var(--accent-emerald)]/25 disabled:opacity-60"
+            >
+              <Play className="h-3.5 w-3.5" />
+              <span>{checkRunning ? "Running..." : "Run Live Check"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleQaXray}
+              aria-pressed={qaXray}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 font-mono text-xs font-medium transition-colors ${
+                qaXray
+                  ? "border border-[var(--accent-emerald-bright)] bg-[var(--accent-emerald-bright)] text-[#070c10]"
+                  : "hairline-dark bg-white/[0.04] text-[var(--ink-on-dark)] hover:border-[var(--accent-emerald-bright)]/50 hover:text-[var(--accent-emerald-bright)]"
+              }`}
+            >
+              <ScanLine className="h-3.5 w-3.5" />
+              <span>{qaXray ? "X-Ray On" : "X-Ray"}</span>
+            </button>
+
+            <a
+              href={SITE_PROFILE.testReportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#eef4f6] px-5 py-2.5 text-xs font-medium text-[#070c10] transition-colors hover:bg-[var(--accent-emerald-bright)] hover:text-[#070c10]"
+            >
+              Inspect Live Test Report
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
+
+        {/* Collapsible Live Self-Check Terminal Readout (hidden until triggered) */}
+        {checkOpen && (
+          <div className="animate-row-enter mt-4 rounded-xl border border-[var(--accent-emerald-bright)]/30 bg-black/45 p-4 font-mono text-xs">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5 text-[11px] text-[var(--ink-muted-on-dark)]">
+              <span>
+                $ emcore self-check --live{" "}
+                {checkRunning && (
+                  <span
+                    aria-hidden="true"
+                    className="animate-terminal-blink ml-0.5 inline-block h-2.5 w-1.5 translate-y-[1px] bg-[var(--accent-emerald-bright)]"
+                  />
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCheckOpen(false)}
+                aria-label="Close live check output"
+                className="inline-flex items-center gap-1 text-[var(--ink-muted-on-dark)] transition-colors hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Hide</span>
+              </button>
+            </div>
+
+            <ul className="mt-3 space-y-2">
+              {visibleChecks.map((item) => (
+                <li
+                  key={item.id}
+                  className="animate-row-enter flex flex-col justify-between gap-1 sm:flex-row sm:items-center"
+                >
+                  <span className="inline-flex items-center gap-2 text-[var(--ink-on-dark)]">
+                    <span
+                      className={
+                        item.passed
+                          ? "text-[var(--accent-emerald-bright)]"
+                          : "text-amber-400"
+                      }
+                    >
+                      {item.passed ? "PASS" : "WARN"}
+                    </span>
+                    <span>{item.label}</span>
+                  </span>
+                  <span className="pl-10 text-[11px] text-[var(--ink-muted-on-dark)] sm:pl-0">
+                    {item.detail}
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {!checkRunning && visibleChecks.length > 0 && (
+              <p className="mt-3 border-t border-white/10 pt-2.5 text-[11px] text-[var(--accent-emerald-bright)]">
+                {visibleChecks.filter((c) => c.passed).length}/
+                {visibleChecks.length} checks passed in {checkDurationMs}ms
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

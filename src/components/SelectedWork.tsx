@@ -31,6 +31,7 @@ export function SelectedWork() {
   return (
     <section
       id="work"
+      data-qa-badge={`work · ${visibleProjects.length}-rows`}
       className="relative z-20 mx-auto max-w-6xl px-6 py-20 sm:px-10 sm:py-28"
     >
       <div className="reveal-up flex flex-col justify-between gap-6 sm:flex-row sm:items-end">

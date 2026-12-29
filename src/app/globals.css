@@ -322,6 +322,67 @@ body {
   }
 }
 
+/* View Transitions circular water-ripple theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Restrained QA X-Ray Mode (subtle blueprint guide; active element highlights on hover) */
+html[data-qa-xray="true"] section,
+html[data-qa-xray="true"] header,
+html[data-qa-xray="true"] footer {
+  outline: 1px dashed rgba(2, 132, 199, 0.16);
+  outline-offset: -1px;
+}
+
+html[data-theme="dark"][data-qa-xray="true"] section,
+html[data-theme="dark"][data-qa-xray="true"] header,
+html[data-theme="dark"][data-qa-xray="true"] footer {
+  outline-color: rgba(56, 189, 248, 0.16);
+}
+
+html[data-qa-xray="true"] [data-qa-badge] {
+  position: relative;
+}
+
+html[data-qa-xray="true"] [data-qa-badge]::after {
+  content: attr(data-qa-badge);
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 40;
+  pointer-events: none;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  background: rgba(3, 105, 161, 0.72);
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+html[data-qa-xray="true"] [data-qa-badge]:hover::after {
+  opacity: 1;
+}
+
+html[data-theme="dark"][data-qa-xray="true"] [data-qa-badge]::after {
+  color: #060a0e;
+  background: rgba(56, 189, 248, 0.82);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

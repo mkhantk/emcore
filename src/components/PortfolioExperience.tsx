@@ -9,6 +9,7 @@ import { CAPABILITY_GROUPS, EXPERIENCE, SITE_PROFILE } from "@/data/portfolio";
 import { Header } from "./Header";
 import { Preloader } from "./Preloader";
 import { QaCraftBand } from "./QaCraftBand";
+import { QaXrayHud } from "./QaXrayHud";
 import { SecretKoiModal } from "./SecretKoiModal";
 import { SelectedWork } from "./SelectedWork";
 import { SmoothScrollProvider } from "./SmoothScrollProvider";
@@ -35,6 +36,7 @@ export function PortfolioExperience() {
   const [preloaderDone, setPreloaderDone] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [qaXray, setQaXray] = useState(false);
   const [secretModalOpen, setSecretModalOpen] = useState(false);
   const [companionUnlocked, setCompanionUnlocked] = useState(false);
 
@@ -74,19 +76,82 @@ export function PortfolioExperience() {
     }
   }, []);
 
-  const handleToggleTheme = useCallback(() => {
-    setIsDark((prev) => {
+  const handleToggleQaXray = useCallback(() => {
+    setQaXray((prev) => {
       const next = !prev;
-      const themeValue = next ? "dark" : "light";
-      document.documentElement.dataset.theme = themeValue;
-      try {
-        window.localStorage.setItem("emcore-theme", themeValue);
-      } catch {
-        // Ignore storage errors in private browsing
+      if (next) {
+        document.documentElement.dataset.qaXray = "true";
+      } else {
+        delete document.documentElement.dataset.qaXray;
       }
       return next;
     });
   }, []);
+
+  const handleToggleTheme = useCallback(
+    (origin?: { x: number; y: number }) => {
+      const next = !isDark;
+      const themeValue = next ? "dark" : "light";
+
+      const applyTheme = () => {
+        document.documentElement.dataset.theme = themeValue;
+        setIsDark(next);
+        try {
+          window.localStorage.setItem("emcore-theme", themeValue);
+        } catch {
+          // Ignore storage errors in private browsing
+        }
+      };
+
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const docWithTransition = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      };
+
+      if (
+        !docWithTransition.startViewTransition ||
+        prefersReducedMotion ||
+        !origin
+      ) {
+        applyTheme();
+        return;
+      }
+
+      const x = origin.x;
+      const y = origin.y;
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+
+      const transition = docWithTransition.startViewTransition(() => {
+        applyTheme();
+      });
+
+      transition.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+            },
+            {
+              duration: 580,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        })
+        .catch(() => {
+          // Ignore view transition cancellation errors
+        });
+    },
+    [isDark],
+  );
 
   const handleSceneReady = useCallback(() => {
     setSceneReady(true);
@@ -237,16 +302,27 @@ export function PortfolioExperience() {
         onReset={handleResetCompanion}
       />
 
+      <QaXrayHud
+        active={qaXray}
+        isDark={isDark}
+        onClose={handleToggleQaXray}
+      />
+
       <div id="top" ref={pageRef} className="relative min-h-screen">
         <Header
           isDark={isDark}
+          qaXray={qaXray}
           onToggleTheme={handleToggleTheme}
+          onToggleQaXray={handleToggleQaXray}
           onSecretTrigger={() => setSecretModalOpen(true)}
         />
 
         <main>
           {/* HERO SECTION */}
-          <section className="relative z-20 mx-auto flex min-h-[calc(100vh-73px)] max-w-6xl flex-col justify-between px-6 pb-10 pt-10 sm:px-10 sm:pt-16">
+          <section
+            data-qa-badge="hero · a11y-h1"
+            className="relative z-20 mx-auto flex min-h-[calc(100vh-73px)] max-w-6xl flex-col justify-between px-6 pb-10 pt-10 sm:px-10 sm:pt-16"
+          >
             <div className="grid flex-1 grid-cols-1 items-center gap-8 sm:grid-cols-12">
               {/* Mobile-only top pocket so the 3D 3x3x3 cube sits cleanly above the headline */}
               <div className="h-56 sm:hidden" aria-hidden="true" />
@@ -326,6 +402,7 @@ export function PortfolioExperience() {
           {/* 01 / APPROACH SECTION — Frosted blur backdrop + scroll-alive typography */}
           <section
             id="approach"
+            data-qa-badge="01/approach · scroll-scrub"
             className="relative z-20 mx-auto max-w-6xl px-6 py-20 hairline-t sm:px-10 sm:py-28"
           >
             <div className="reveal-up grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
@@ -420,11 +497,15 @@ export function PortfolioExperience() {
           </div>
 
           {/* 02 / QA CRAFT CONTRAST BAND */}
-          <QaCraftBand />
+          <QaCraftBand
+            qaXray={qaXray}
+            onToggleQaXray={handleToggleQaXray}
+          />
 
           {/* CONTACT & FOOTER */}
           <section
             id="contact"
+            data-qa-badge="contact · mailto+copy"
             className="relative z-20 mx-auto max-w-6xl px-6 pb-12 pt-24 sm:px-10 sm:pt-32"
           >
             <div className="reveal-up">
