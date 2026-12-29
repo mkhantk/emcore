@@ -221,25 +221,25 @@ export function KoiScene({
   // Outer armor & fins stay 100% NON-emissive; ONLY the central core spine channel emits light!
   const materials = useMemo(() => {
     const brushedTitanium = new THREE.MeshStandardMaterial({
-      color: "#9dafc2",
-      metalness: 0.88,
-      roughness: 0.22,
+      color: "#cbd5e1",
+      metalness: 0.85,
+      roughness: 0.18,
       emissive: "#000000",
       emissiveIntensity: 0,
       envMapIntensity: 1.35,
     });
     const deepObsidian = new THREE.MeshStandardMaterial({
-      color: "#0d1317",
-      metalness: 0.76,
-      roughness: 0.2,
+      color: "#1e3a5f",
+      metalness: 0.68,
+      roughness: 0.22,
       emissive: "#000000",
       emissiveIntensity: 0,
-      envMapIntensity: 1.2,
+      envMapIntensity: 1.25,
     });
     // Lightweight translucent metallic-clearcoat fins (zero 2x GPU transmission pass!)
     const translucentSilverFin = new THREE.MeshPhysicalMaterial({
-      color: "#b9ccd9",
-      metalness: 0.55,
+      color: "#60a5fa",
+      metalness: 0.45,
       roughness: 0.14,
       transparent: true,
       opacity: 0.72,
@@ -253,36 +253,37 @@ export function KoiScene({
       { length: BODY_SEGMENTS },
       () =>
         new THREE.MeshStandardMaterial({
-          color: "#10b981",
+          color: "#38bdf8",
           metalness: 0.2,
           roughness: 0.15,
-          emissive: "#059669",
+          emissive: "#0284c7",
           emissiveIntensity: 0.55,
         }),
     );
 
-    // Companion Koi palette: Moonstone Pearl + Deep Abyssal Sapphire-Teal + Glacial Sky-Blue fins
+    // Companion Koi palette: Cool Sakura Pearl + Deep Twilight Plum-Indigo + Sheer Blush Mist fins
     const compMoonstone = new THREE.MeshPhysicalMaterial({
-      color: "#eef6fa",
+      color: "#f4d5df",
       metalness: 0.28,
-      roughness: 0.14,
+      roughness: 0.16,
       clearcoat: 1,
       clearcoatRoughness: 0.1,
+      iridescence: 0.55,
       emissive: "#000000",
       emissiveIntensity: 0,
       envMapIntensity: 1.35,
     });
     const compSapphire = new THREE.MeshStandardMaterial({
-      color: "#113b4a",
-      metalness: 0.52,
-      roughness: 0.22,
+      color: "#3b234a",
+      metalness: 0.42,
+      roughness: 0.24,
       emissive: "#000000",
       emissiveIntensity: 0,
       envMapIntensity: 1.25,
     });
     const compGlacialFin = new THREE.MeshPhysicalMaterial({
-      color: "#7dd3fc",
-      metalness: 0.45,
+      color: "#f9a8d4",
+      metalness: 0.4,
       roughness: 0.14,
       transparent: true,
       opacity: 0.72,
@@ -296,10 +297,10 @@ export function KoiScene({
       { length: BODY_SEGMENTS },
       () =>
         new THREE.MeshStandardMaterial({
-          color: "#38bdf8",
+          color: "#f472b6",
           metalness: 0.2,
           roughness: 0.15,
-          emissive: "#0ea5e9",
+          emissive: "#db2777",
           emissiveIntensity: 0.55,
         }),
     );
@@ -316,26 +317,26 @@ export function KoiScene({
     };
   }, []);
 
-  const dayTitaniumColor = useMemo(() => new THREE.Color("#9dafc2"), []);
-  const nightTitaniumColor = useMemo(() => new THREE.Color("#6e8499"), []);
-  const dayObsidianColor = useMemo(() => new THREE.Color("#0d1317"), []);
-  const nightObsidianColor = useMemo(() => new THREE.Color("#090f14"), []);
-  const dayFinColor = useMemo(() => new THREE.Color("#b0c4d4"), []);
-  const nightFinColor = useMemo(() => new THREE.Color("#647e8f"), []);
+  const dayTitaniumColor = useMemo(() => new THREE.Color("#cbd5e1"), []);
+  const nightTitaniumColor = useMemo(() => new THREE.Color("#8ea3b8"), []);
+  const dayObsidianColor = useMemo(() => new THREE.Color("#1e3a5f"), []);
+  const nightObsidianColor = useMemo(() => new THREE.Color("#122642"), []);
+  const dayFinColor = useMemo(() => new THREE.Color("#60a5fa"), []);
+  const nightFinColor = useMemo(() => new THREE.Color("#93c5fd"), []);
 
-  const dayCoreEmissive = useMemo(() => new THREE.Color("#047857"), []);
-  const nightCoreEmissive = useMemo(() => new THREE.Color("#34d399"), []);
-  const nightCorePulsePeak = useMemo(() => new THREE.Color("#6ee7b7"), []);
+  const dayCoreEmissive = useMemo(() => new THREE.Color("#0284c7"), []);
+  const nightCoreEmissive = useMemo(() => new THREE.Color("#38bdf8"), []);
+  const nightCorePulsePeak = useMemo(() => new THREE.Color("#bae6fd"), []);
 
-  const dayCompMoonstoneColor = useMemo(() => new THREE.Color("#eef6fa"), []);
-  const nightCompMoonstoneColor = useMemo(() => new THREE.Color("#9cb9c9"), []);
-  const dayCompSapphireColor = useMemo(() => new THREE.Color("#113b4a"), []);
-  const nightCompSapphireColor = useMemo(() => new THREE.Color("#0b2530"), []);
-  const dayCompFinColor = useMemo(() => new THREE.Color("#7dd3fc"), []);
-  const nightCompFinColor = useMemo(() => new THREE.Color("#38bdf8"), []);
-  const dayCompCoreEmissive = useMemo(() => new THREE.Color("#0284c7"), []);
-  const nightCompCoreEmissive = useMemo(() => new THREE.Color("#38bdf8"), []);
-  const nightCompCorePulsePeak = useMemo(() => new THREE.Color("#bae6fd"), []);
+  const dayCompMoonstoneColor = useMemo(() => new THREE.Color("#f4d5df"), []);
+  const nightCompMoonstoneColor = useMemo(() => new THREE.Color("#c49cad"), []);
+  const dayCompSapphireColor = useMemo(() => new THREE.Color("#3b234a"), []);
+  const nightCompSapphireColor = useMemo(() => new THREE.Color("#261533"), []);
+  const dayCompFinColor = useMemo(() => new THREE.Color("#f9a8d4"), []);
+  const nightCompFinColor = useMemo(() => new THREE.Color("#fbcfe8"), []);
+  const dayCompCoreEmissive = useMemo(() => new THREE.Color("#db2777"), []);
+  const nightCompCoreEmissive = useMemo(() => new THREE.Color("#f472b6"), []);
+  const nightCompCorePulsePeak = useMemo(() => new THREE.Color("#fbcfe8"), []);
 
   const dayRippleSilver = useMemo(() => new THREE.Color("#64748b"), []);
   const nightRippleAqua = useMemo(() => new THREE.Color("#38bdf8"), []);
@@ -1127,24 +1128,24 @@ export function KoiScene({
         color="#bae6fd"
       />
 
-      {/* 3 Tight Internal Spine Core PointLights */}
+      {/* 3 Tight Internal Spine Core PointLights (Electric Ice-Cyan) */}
       <pointLight
         ref={coreLightHeadRef}
-        color="#34d399"
+        color="#38bdf8"
         intensity={0}
         distance={2.3}
         decay={2.0}
       />
       <pointLight
         ref={coreLightMidRef}
-        color="#10b981"
+        color="#0ea5e9"
         intensity={0}
         distance={2.2}
         decay={2.0}
       />
       <pointLight
         ref={coreLightTailRef}
-        color="#38bdf8"
+        color="#7dd3fc"
         intensity={0}
         distance={2.0}
         decay={2.0}
@@ -1292,19 +1293,19 @@ export function KoiScene({
         })}
       </group>
 
-      {/* Companion Moonstone-Pearl & Sapphire-Blue Koi (Secret 5-Tap Easter Egg) */}
+      {/* Companion Cool Sakura-Pearl & Twilight Plum-Indigo Koi (Secret 5-Tap Easter Egg) */}
       {companionUnlocked && (
         <>
           <pointLight
             ref={compLightHeadRef}
-            color="#38bdf8"
+            color="#f472b6"
             intensity={0}
             distance={2.1}
             decay={2.0}
           />
           <pointLight
             ref={compLightMidRef}
-            color="#7dd3fc"
+            color="#fbcfe8"
             intensity={0}
             distance={2.0}
             decay={2.0}
