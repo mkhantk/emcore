@@ -340,8 +340,8 @@ export function KoiScene({
 
   const dayRippleSilver = useMemo(() => new THREE.Color("#64748b"), []);
   const nightRippleAqua = useMemo(() => new THREE.Color("#38bdf8"), []);
-  const dayRippleEmerald = useMemo(() => new THREE.Color("#059669"), []);
-  const nightRippleEmerald = useMemo(() => new THREE.Color("#34d399"), []);
+  const dayRippleEmerald = useMemo(() => new THREE.Color("#0284c7"), []);
+  const nightRippleEmerald = useMemo(() => new THREE.Color("#38bdf8"), []);
 
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
   const compDesiredTarget = useMemo(() => new THREE.Vector3(), []);
@@ -1465,7 +1465,7 @@ export function KoiScene({
               visible={false}
             >
               <meshBasicMaterial
-                color="#10b981"
+                color="#0284c7"
                 transparent
                 opacity={0}
                 depthWrite={false}

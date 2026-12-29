@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { SITE_PROFILE } from "@/data/portfolio";
 
@@ -24,6 +24,34 @@ export function Header({
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const tapTimestampsRef = useRef<number[]>([]);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+
+  // Lightweight 60fps scroll progress hairline (direct DOM transform, zero React re-renders)
+  useEffect(() => {
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const bar = progressBarRef.current;
+      if (!bar) return;
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     const now = performance.now();
@@ -139,6 +167,17 @@ export function Header({
           </nav>
         </div>
       )}
+      {/* Razor-thin live scroll progress hairline */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden"
+      >
+        <div
+          ref={progressBarRef}
+          className="h-full w-full origin-left bg-gradient-to-r from-[var(--accent-emerald)] via-[var(--accent-emerald-bright)] to-[var(--accent-emerald)] opacity-85 will-change-transform"
+          style={{ transform: "scaleX(0)" }}
+        />
+      </div>
     </header>
   );
 }

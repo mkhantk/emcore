@@ -149,10 +149,38 @@ export function PortfolioExperience() {
           },
         });
       });
+
+      // Subtle scroll-scrubbed parallax drift on section labels for physical depth
+      gsap.utils.toArray<HTMLElement>(".parallax-label").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { y: 12 },
+          {
+            y: -12,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.6,
+            },
+          },
+        );
+      });
     }, pageRef);
 
     return () => ctx.revert();
   }, [preloaderDone]);
+
+  const handleSpotlightMove = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType === "touch") return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    },
+    [],
+  );
 
   const handleCopyEmail = async () => {
     try {
@@ -184,6 +212,12 @@ export function PortfolioExperience() {
       <div
         aria-hidden="true"
         className="night-water-glow pointer-events-none fixed inset-0 z-0"
+      />
+
+      {/* Ultra-faint architectural hairline grid for quiet depth */}
+      <div
+        aria-hidden="true"
+        className="architectural-grid pointer-events-none fixed inset-0 z-0"
       />
 
       {/* Continuous Scroll-Responsive Sculptural Silver-Obsidian Koi 3D Scene */}
@@ -219,7 +253,10 @@ export function PortfolioExperience() {
 
               <div className="sm:col-span-7">
                 <p className="hero-reveal inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-[var(--ink-secondary)] uppercase backdrop-blur-md hairline-all">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" />
+                  <span className="relative flex h-2 w-2 items-center justify-center">
+                    <span className="animate-status-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent-emerald)]" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" />
+                  </span>
                   <span>{SITE_PROFILE.roleLabel}</span>
                 </p>
 
@@ -269,10 +306,10 @@ export function PortfolioExperience() {
             <div className="hero-reveal mt-12 flex flex-col justify-between gap-4 border-t border-[var(--border-light)] pt-5 sm:flex-row sm:items-center">
               <a
                 href="#approach"
-                className="inline-flex items-center gap-2 font-mono text-[11px] tracking-widest text-[var(--ink-secondary)] uppercase transition-colors hover:text-[var(--ink-primary)]"
+                className="group inline-flex items-center gap-2 font-mono text-[11px] tracking-widest text-[var(--ink-secondary)] uppercase transition-colors hover:text-[var(--accent-emerald)]"
               >
                 <span>Scroll</span>
-                <ArrowDown className="h-3.5 w-3.5" />
+                <ArrowDown className="animate-gentle-float h-3.5 w-3.5 text-[var(--accent-emerald)]" />
               </a>
 
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[var(--ink-secondary)]">
@@ -292,14 +329,17 @@ export function PortfolioExperience() {
             className="relative z-20 mx-auto max-w-6xl px-6 py-20 hairline-t sm:px-10 sm:py-28"
           >
             <div className="reveal-up grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
-              <div className="lg:col-span-4 lg:pt-3">
+              <div className="parallax-label lg:col-span-4 lg:pt-3">
                 <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)] px-3.5 py-1.5 font-mono text-xs tracking-wider text-[var(--ink-secondary)] uppercase backdrop-blur-md hairline-all">
                   <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-emerald)]" />
                   <span>01 / Approach</span>
                 </p>
               </div>
 
-              <div className="frosted-editorial-panel rounded-2xl p-6 sm:p-10 lg:col-span-8">
+              <div
+                onPointerMove={handleSpotlightMove}
+                className="frosted-editorial-panel spotlight-surface rounded-2xl p-6 sm:p-10 lg:col-span-8"
+              >
                 <p
                   id="approach-statement"
                   className="font-display text-xl font-bold leading-[1.35] tracking-[-0.025em] text-[var(--ink-primary)] sm:text-2xl lg:text-[1.95rem]"

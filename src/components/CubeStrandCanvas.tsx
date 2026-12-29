@@ -71,7 +71,7 @@ function StudioLightingAndEnv({
       <directionalLight
         position={[-6, -3, 4]}
         intensity={isDark ? 0.22 : 0.45}
-        color={isDark ? "#34d399" : "#94a3b8"}
+        color={isDark ? "#38bdf8" : "#94a3b8"}
       />
     </>
   );

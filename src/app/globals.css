@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  /* Deeper architectural cool-stone canvas + crisp layered white cards & soft shades */
-  --bg-paper: #e8eeeb;
-  --bg-surface: #dde5e1;
+  /* Cool architectural slate-stone canvas + crisp layered white cards & soft shades */
+  --bg-paper: #e8edf2;
+  --bg-surface: #dce4ec;
   --bg-card: rgba(255, 255, 255, 0.72);
-  --bg-glass-panel: rgba(250, 252, 251, 0.66);
-  --bg-header: rgba(232, 238, 235, 0.8);
-  --bg-obsidian: #0c100f;
-  --bg-qa-band: rgba(12, 16, 15, 0.95);
-  --bg-obsidian-elevated: #151c1a;
-  --ink-primary: #070b0a;
-  --ink-secondary: #394641;
-  --ink-muted-word: #86958f;
-  --ink-faint: rgba(7, 11, 10, 0.26);
-  --track-subtle: rgba(7, 11, 10, 0.09);
-  --ink-on-dark: #f3f5f4;
-  --ink-muted-on-dark: #97a39e;
-  --border-light: rgba(7, 11, 10, 0.14);
-  --border-glass: rgba(255, 255, 255, 0.75);
-  --border-dark: rgba(243, 245, 244, 0.12);
+  --bg-glass-panel: rgba(248, 250, 252, 0.68);
+  --bg-header: rgba(232, 237, 242, 0.82);
+  --bg-obsidian: #0a1017;
+  --bg-qa-band: rgba(10, 16, 23, 0.95);
+  --bg-obsidian-elevated: #121c27;
+  --ink-primary: #070b10;
+  --ink-secondary: #374552;
+  --ink-muted-word: #8493a1;
+  --ink-faint: rgba(7, 11, 16, 0.26);
+  --track-subtle: rgba(7, 11, 16, 0.09);
+  --ink-on-dark: #f1f5f9;
+  --ink-muted-on-dark: #94a3b8;
+  --border-light: rgba(7, 11, 16, 0.14);
+  --border-glass: rgba(255, 255, 255, 0.78);
+  --border-dark: rgba(241, 245, 249, 0.12);
   --shadow-elevated:
-    0 1px 2px rgba(7, 11, 10, 0.04),
-    0 14px 38px -10px rgba(7, 11, 10, 0.08);
+    0 1px 2px rgba(7, 11, 16, 0.04),
+    0 14px 38px -10px rgba(7, 11, 16, 0.08);
   --shadow-card-hover:
-    0 4px 10px rgba(7, 11, 10, 0.05),
-    0 20px 44px -12px rgba(7, 11, 10, 0.12);
-  --accent-emerald: #047857;
-  --accent-emerald-bright: #10b981;
-  --accent-emerald-soft: rgba(4, 120, 87, 0.11);
+    0 4px 10px rgba(7, 11, 16, 0.05),
+    0 20px 44px -12px rgba(7, 11, 16, 0.12);
+  --accent-emerald: #0369a1;
+  --accent-emerald-bright: #0284c7;
+  --accent-emerald-soft: rgba(3, 105, 161, 0.11);
 }
 
 [data-theme="dark"] {
@@ -49,16 +49,16 @@
   --ink-muted-on-dark: #93a8b3;
   --border-light: rgba(148, 197, 218, 0.14);
   --border-glass: rgba(148, 197, 218, 0.16);
-  --border-dark: rgba(52, 211, 153, 0.18);
+  --border-dark: rgba(56, 189, 248, 0.2);
   --shadow-elevated:
     0 2px 6px rgba(0, 0, 0, 0.35),
     0 20px 48px -12px rgba(0, 0, 0, 0.55);
   --shadow-card-hover:
     0 6px 16px rgba(0, 0, 0, 0.4),
-    0 24px 52px -12px rgba(16, 185, 129, 0.14);
-  --accent-emerald: #34d399;
-  --accent-emerald-bright: #34d399;
-  --accent-emerald-soft: rgba(16, 185, 129, 0.15);
+    0 24px 52px -12px rgba(56, 189, 248, 0.16);
+  --accent-emerald: #38bdf8;
+  --accent-emerald-bright: #38bdf8;
+  --accent-emerald-soft: rgba(56, 189, 248, 0.15);
 }
 
 @theme inline {
@@ -118,13 +118,13 @@ body {
     ),
     radial-gradient(
       ellipse 60% 55% at 78% 36%,
-      rgba(15, 38, 30, 0.075),
+      rgba(15, 35, 58, 0.075),
       transparent 72%
     ),
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.32) 0%,
-      rgba(196, 210, 204, 0.28) 52%,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(196, 208, 220, 0.28) 52%,
       rgba(255, 255, 255, 0.24) 100%
     );
 }
@@ -140,14 +140,30 @@ body {
   background:
     radial-gradient(
       ellipse 62% 52% at 72% 34%,
-      rgba(16, 185, 129, 0.06),
-      rgba(14, 165, 233, 0.04) 48%,
+      rgba(56, 189, 248, 0.07),
+      rgba(2, 132, 199, 0.045) 48%,
       transparent 76%
     );
 }
 
 [data-theme="dark"] .night-water-glow {
   opacity: 1;
+}
+
+/* Ultra-faint architectural hairline grid for quiet spatial depth */
+.architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(7, 11, 16, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(7, 11, 16, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, black 35%, transparent 100%);
+}
+
+[data-theme="dark"] .architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 197, 232, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 197, 232, 0.06) 1px, transparent 1px);
 }
 
 /* Frosted glass backdrop panel — lightweight blur on mobile for locked 60fps scroll */
@@ -190,8 +206,8 @@ body {
 }
 
 ::selection {
-  background-color: #059669;
-  color: #f3f5f4;
+  background-color: #0284c7;
+  color: #f8fafc;
 }
 
 .hairline-b {
@@ -208,6 +224,102 @@ body {
 
 .hairline-dark {
   border: 1px solid var(--border-dark);
+}
+
+/* Pointer-reactive radial glass spotlight (desktop hover only, zero React re-renders) */
+.spotlight-surface {
+  position: relative;
+}
+
+@media (hover: hover) {
+  .spotlight-surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 50%),
+      var(--accent-emerald-soft),
+      transparent 70%
+    );
+  }
+
+  .spotlight-surface:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Living micro-motion keyframes */
+@keyframes gentleFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3.5px);
+  }
+}
+
+@keyframes statusPing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes terminalBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 2.6s ease-in-out infinite;
+}
+
+.animate-status-ping {
+  animation: statusPing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-terminal-blink {
+  animation: terminalBlink 1.05s steps(1, end) infinite;
+}
+
+.animate-row-enter {
+  animation: rowEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gentle-float,
+  .animate-status-ping,
+  .animate-terminal-blink,
+  .animate-row-enter {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

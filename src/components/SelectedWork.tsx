@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ArrowUpRight, Lock } from "lucide-react";
 import { PROJECTS, type ProjectCategory } from "@/data/portfolio";
 
@@ -17,6 +17,16 @@ export function SelectedWork() {
     activeCategory === "All"
       ? PROJECTS
       : PROJECTS.filter((p) => p.category === activeCategory);
+
+  const handleSpotlightMove = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType === "touch") return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+      e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    },
+    [],
+  );
 
   return (
     <section
@@ -61,17 +71,26 @@ export function SelectedWork() {
       </div>
 
       {/* Full-Width Swiss Editorial Index Rows */}
-      <div className="frosted-editorial-panel reveal-up mt-10 overflow-hidden rounded-2xl divide-y divide-[var(--border-light)]">
-        {visibleProjects.map((project) => {
+      <div
+        onPointerMove={handleSpotlightMove}
+        className="frosted-editorial-panel spotlight-surface reveal-up mt-10 overflow-hidden rounded-2xl divide-y divide-[var(--border-light)]"
+      >
+        {visibleProjects.map((project, rowIdx) => {
           const primaryHref = project.liveUrl ?? project.repoUrl;
           const primaryLabel = project.liveUrl ? "Live" : "GitHub";
 
           return (
             <article
-              key={project.id}
+              key={`${activeCategory}-${project.id}`}
               data-testid={`project-card-${project.id}`}
-              className="group grid grid-cols-1 gap-4 px-5 py-6 transition-colors duration-300 hover:bg-[var(--accent-emerald-soft)]/60 sm:px-8 sm:py-7 lg:grid-cols-12 lg:items-center lg:gap-6"
+              style={{ animationDelay: `${rowIdx * 45}ms` }}
+              className="animate-row-enter group relative grid grid-cols-1 gap-4 px-5 py-6 transition-colors duration-300 hover:bg-[var(--accent-emerald-soft)]/55 sm:px-8 sm:py-7 lg:grid-cols-12 lg:items-center lg:gap-6"
             >
+              {/* Left-edge sapphire accent bar sweeping in on hover */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-[3px] origin-center scale-y-0 bg-[var(--accent-emerald)] transition-transform duration-300 ease-out group-hover:scale-y-100"
+              />
               {/* Left: Index + Editorial Title + Category */}
               <div className="flex items-baseline gap-4 lg:col-span-4">
                 <span className="font-mono text-xs text-[var(--ink-secondary)] tabular-nums">
